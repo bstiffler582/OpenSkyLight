@@ -37,6 +37,8 @@ export type IpcContract = {
     res: { version: string; platform: string; zone: string; plaintextSecrets: boolean }
   }
   'app:installUpdate': { req: void; res: void }
+  /** Exits the app; main verifies the parent PIN (if one is set) first. */
+  'app:quit': { req: { pin: string }; res: { valid: boolean } }
 
   'settings:getAll': { req: void; res: AppSettings }
   'settings:set': { req: { patch: Partial<AppSettings> }; res: AppSettings }

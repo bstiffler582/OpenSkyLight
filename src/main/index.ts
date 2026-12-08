@@ -27,6 +27,7 @@ import { createListsService } from './services/listsService'
 import { createMealsService } from './services/mealsService'
 import { createKiosk } from './kiosk/kiosk'
 import { createUpdater } from './updater'
+import { installQuitGuard } from './quitGuard'
 import { createRssService } from './services/rssService'
 import { createCameraService } from './services/cameraService'
 import { createBirdNetService } from './services/birdnetService'
@@ -121,6 +122,7 @@ if (!gotLock) {
     }
     channelTable = buildChannelTable(services)
     registerIpcHandlers(services, channelTable)
+    installQuitGuard(services.auth, broadcast)
     createMainWindow()
     syncManager.start()
     kiosk.start()

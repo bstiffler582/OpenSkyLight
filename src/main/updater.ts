@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { DateTime } from 'luxon'
+import { allowQuit } from './quitGuard'
 
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
 
@@ -24,6 +25,7 @@ export function createUpdater(deps: { broadcast: (channel: string, payload: unkn
 
   function quitAndInstall(): void {
     if (!downloadedVersion) return
+    allowQuit()
     autoUpdater.quitAndInstall(true, true) // silent install, relaunch after
   }
 

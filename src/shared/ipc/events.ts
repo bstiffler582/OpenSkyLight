@@ -6,6 +6,8 @@ export type MainPushEvents = {
   'push:kioskIdle': { state: 'active' | 'screensaver' }
   'push:sleepState': { sleeping: boolean }
   'push:updateReady': { version: string }
+  /** Someone tried to close the kiosk while a PIN is set: ask for it. */
+  'push:quitRequested': Record<string, never>
 }
 
 export type PushChannel = keyof MainPushEvents

@@ -15,6 +15,7 @@ import { ListsView } from './features/lists/ListsView'
 import { EventEditor } from './features/calendar/EventEditor'
 import { SettingsSheet } from './features/settings/SettingsSheet'
 import { KioskOverlays } from './features/kiosk/KioskOverlays'
+import { QuitPrompt } from './features/kiosk/QuitPrompt'
 import { OskTray } from './components/Osk'
 
 export default function App() {
@@ -58,6 +59,7 @@ export default function App() {
       <Toasts />
       <UpdateBanner />
       <KioskOverlays />
+      <QuitPrompt />
     </div>
   )
 }

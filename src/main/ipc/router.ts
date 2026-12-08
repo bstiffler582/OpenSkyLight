@@ -24,6 +24,7 @@ import type { MealsService } from '../services/mealsService'
 import type { Kiosk } from '../kiosk/kiosk'
 import { secretsStoredAsPlainText } from '../secretStorage'
 import type { Updater } from '../updater'
+import { quitWithPin } from '../quitGuard'
 import type { RssService } from '../services/rssService'
 import type { CameraService } from '../services/cameraService'
 import type { BirdNetService } from '../services/birdnetService'
@@ -190,6 +191,7 @@ export function buildChannelTable(services: Services): ChannelTable {
     plaintextSecrets: secretsStoredAsPlainText()
   }))
   handle('app:installUpdate', null, () => services.updater.quitAndInstall())
+  handle('app:quit', s.pinVerifySchema, (req) => quitWithPin(services.auth, req.pin))
 
   handle('settings:getAll', null, () => {
     const all = services.settings.getAll()
