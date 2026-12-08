@@ -4,9 +4,9 @@ import { inAllDayBand, splitByPerson, UNASSIGNED_COLUMN } from '@shared/calendar
 import type { OccurrenceDto } from '@shared/types'
 import { usePeople, useSettings } from '../../api/hooks'
 import { useUi, ZONE } from '../../stores/uiStore'
-import { occurrenceColor } from '../../lib/colors'
+import { dominantColor, occurrenceColor } from '../../lib/colors'
 import { RepeatIcon } from '../../components/icons'
-import { PersonAvatar } from '../../components/PersonAvatar'
+import { FamilyAvatar, PersonAvatar } from '../../components/PersonAvatar'
 import { useCalendarData, useViewRange } from './useCalendarData'
 import { TimeGrid, TIME_GUTTER_CLASS, type TimeGridColumn } from './TimeGrid'
 import { MealsDialog, MealStrip, useMealsForRange } from '../meals/Meals'
@@ -16,6 +16,12 @@ import { MealsDialog, MealStrip, useMealsForRange } from '../meals/Meals'
  * Agenda). The column says whose events they are, so events are plain cards
  * with a stripe of that person's color rather than filled with it.
  */
+/** "Tomorrow", "Yesterday", "In 3 days", "5 days ago" */
+function relativeDayLabel(day: DateTime, today: DateTime): string {
+  const label = day.startOf('day').toRelativeCalendar({ base: today, unit: 'days' }) ?? ''
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
 export function DayView() {
   const range = useViewRange()
   const { byDay, peopleById, calendarsById } = useCalendarData(range)
@@ -26,7 +32,10 @@ export function DayView() {
   const openCreate = useUi((s) => s.openCreate)
   const openEdit = useUi((s) => s.openEdit)
   const timeFormat = settings?.timeFormat ?? '12h'
+  const goToday = useUi((s) => s.goToday)
   const day = DateTime.fromISO(focusedDate, { zone: ZONE })
+  const today = DateTime.now().setZone(ZONE).startOf('day')
+  const isToday = day.hasSame(today, 'day')
   const mealsByDay = useMealsForRange(range)
   const [mealDate, setMealDate] = useState<string | null>(null)
 
@@ -63,13 +72,26 @@ export function DayView() {
 
   return (
     <div className="mx-auto flex h-full w-full flex-col px-6 pb-6" style={{ maxWidth }}>
-      <div className="animate-rise mb-3">
-        <div className="font-display text-5xl">{day.toFormat('cccc')}</div>
-        <div className="mt-1 text-xl font-bold text-ink-soft">{day.toFormat('LLLL d, yyyy')}</div>
-      </div>
-      <div className="animate-rise mb-3">
-        <MealStrip date={focusedDate} meals={mealsByDay.get(focusedDate) ?? []} onOpen={setMealDate} compact={false} />
-      </div>
+      {isToday ? (
+        <div className="animate-rise mb-3 text-right text-lg font-bold leading-tight text-ink-soft">
+          <span className="text-ink">{day.toFormat('cccc')}</span>, {day.toFormat('LLLL d, yyyy')}
+        </div>
+      ) : (
+        // a day other than today: say so loudly, and make it the way back
+        <div className="animate-rise mb-3 flex justify-end">
+          <button
+            type="button"
+            onClick={goToday}
+            className="pressable flex items-center gap-2.5 rounded-full bg-ember-soft py-1 pr-1 pl-4 text-lg font-bold leading-tight text-ink"
+          >
+            <span className="text-ember-deep">{relativeDayLabel(day, today)}</span>
+            <span>
+              {day.toFormat('cccc')}, <span className="text-ink-soft">{day.toFormat('LLLL d, yyyy')}</span>
+            </span>
+            <span className="rounded-full bg-ember px-3 py-1 text-sm font-extrabold text-white">Today</span>
+          </button>
+        </div>
+      )}
       <MealsDialog
         date={mealDate}
         meals={mealDate ? (mealsByDay.get(mealDate) ?? []) : []}
@@ -85,7 +107,10 @@ export function DayView() {
                 {person ? (
                   <PersonAvatar person={person} className="h-9 w-9 shrink-0 text-sm" />
                 ) : (
-                  <span className="h-9 w-9 shrink-0 rounded-full bg-paper-deep" />
+                  <FamilyAvatar
+                    color={dominantColor(c.occurrences, peopleById, calendarsById)}
+                    className="h-9 w-9 text-sm"
+                  />
                 )}
                 <span className="truncate text-lg font-extrabold text-ink">{c.title}</span>
               </div>
@@ -132,6 +157,10 @@ export function DayView() {
         onCreate={openCreate}
         onEdit={openEdit}
       />
+
+      <div className="animate-rise mt-3 shrink-0">
+        <MealStrip date={focusedDate} meals={mealsByDay.get(focusedDate) ?? []} onOpen={setMealDate} compact={false} inline />
+      </div>
     </div>
   )
 }

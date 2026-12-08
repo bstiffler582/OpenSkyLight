@@ -109,7 +109,9 @@ export function Header() {
           <button
             type="button"
             onClick={goToday}
-            className="pressable min-w-16 rounded-xl px-2 py-2 text-center text-base font-extrabold text-ink min-[1500px]:min-w-24"
+            className={`pressable min-w-16 rounded-xl px-2 py-2 text-center text-base font-extrabold min-[1500px]:min-w-24 ${
+              view === 'day' && focusedDate !== now.toISODate() ? 'bg-ember text-white shadow-card' : 'text-ink'
+            }`}
           >
             {periodLabel(view, focusedDate, weekStartsOn)}
           </button>

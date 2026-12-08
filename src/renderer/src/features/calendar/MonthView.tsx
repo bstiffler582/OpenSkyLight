@@ -47,6 +47,7 @@ export function MonthView() {
   const setFocusedDate = useUi((s) => s.setFocusedDate)
   const setView = useUi((s) => s.setView)
   const openEdit = useUi((s) => s.openEdit)
+  const openCreate = useUi((s) => s.openCreate)
   const days = eachDay(range, ZONE)
   const weeks = Array.from({ length: Math.ceil(days.length / 7) }, (_, w) => days.slice(w * 7, w * 7 + 7))
   const focusedMonth = DateTime.fromISO(focusedDate, { zone: ZONE }).month
@@ -84,8 +85,9 @@ export function MonthView() {
                 const today = isToday(key)
                 const inMonth = day.month === focusedMonth
                 return (
-                  // The whole cell opens the day view through a button laid behind
-                  // the content (buttons can't nest); event bars sit on top.
+                  // Two buttons laid behind the content (buttons can't nest): the date
+                  // row opens the day view, the rest of the cell adds an event that
+                  // day. Event bars sit on top of both.
                   <div
                     key={key}
                     className={`animate-rise relative flex min-h-0 flex-col overflow-hidden rounded-2xl p-1.5 transition-transform has-[>button:active]:scale-[0.96] ${
@@ -97,7 +99,15 @@ export function MonthView() {
                       type="button"
                       aria-label={`Open ${day.toFormat('cccc, LLLL d')}`}
                       onClick={() => openDay(key)}
-                      className="absolute inset-0 rounded-2xl"
+                      className="absolute inset-x-0 top-0 rounded-t-2xl"
+                      style={{ height: HEADER_PX }}
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Add an event on ${day.toFormat('cccc, LLLL d')}`}
+                      onClick={() => openCreate(key)}
+                      className="absolute inset-x-0 bottom-0 rounded-b-2xl"
+                      style={{ top: HEADER_PX }}
                     />
                     <span className="pointer-events-none relative mb-1 flex w-full items-center justify-between gap-1">
                       <span

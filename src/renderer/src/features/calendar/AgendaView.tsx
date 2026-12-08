@@ -3,9 +3,9 @@ import { eachDay } from '@shared/dates'
 import { splitByPerson, UNASSIGNED_COLUMN } from '@shared/calendarLayout'
 import { usePeople, useSettings } from '../../api/hooks'
 import { useUi, ZONE } from '../../stores/uiStore'
-import { occurrenceColor } from '../../lib/colors'
+import { dominantColor, occurrenceColor } from '../../lib/colors'
 import { isToday } from '../../lib/format'
-import { PersonAvatar } from '../../components/PersonAvatar'
+import { FamilyAvatar, PersonAvatar } from '../../components/PersonAvatar'
 import { EventCard } from './EventCard'
 import { useCalendarData, useViewRange } from './useCalendarData'
 
@@ -34,6 +34,11 @@ export function AgendaView() {
 
   // the extra column only appears when some event in range belongs to no one shown
   const hasUnassigned = rows.some((r) => r.columns.has(UNASSIGNED_COLUMN))
+  const familyColor = dominantColor(
+    rows.flatMap((r) => r.columns.get(UNASSIGNED_COLUMN) ?? []),
+    peopleById,
+    calendarsById
+  )
   const columnIds = [...shown.map((p) => p.id), ...(hasUnassigned ? [UNASSIGNED_COLUMN] : [])]
   const gridTemplateColumns = `5rem repeat(${Math.max(columnIds.length, 1)}, minmax(0, 1fr))`
   const maxWidth = `${6 + Math.max(columnIds.length, 1) * 28}rem`
@@ -54,7 +59,7 @@ export function AgendaView() {
                   {person ? (
                     <PersonAvatar person={person} className="h-9 w-9 shrink-0 text-sm" />
                   ) : (
-                    <span className="h-9 w-9 shrink-0 rounded-full bg-paper-deep" />
+                    <FamilyAvatar color={familyColor} className="h-9 w-9 text-sm" />
                   )}
                   <span className="truncate text-lg font-extrabold text-ink">{person ? person.name : 'Family'}</span>
                 </div>

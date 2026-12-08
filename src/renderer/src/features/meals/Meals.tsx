@@ -35,12 +35,15 @@ export function MealStrip({
   date,
   meals,
   onOpen,
-  compact = true
+  compact = true,
+  inline = false
 }: {
   date: string
   meals: MealSlotDto[]
   onOpen: (date: string) => void
   compact?: boolean
+  /** lay meals out side by side, wrapping only when they run out of width */
+  inline?: boolean
 }) {
   return (
     <button
@@ -51,9 +54,12 @@ export function MealStrip({
       {meals.length === 0 ? (
         <span className={`font-bold text-ink-faint ${compact ? 'text-xs' : 'text-sm'}`}>+ Meals</span>
       ) : (
-        <span className="flex flex-col gap-0.5">
+        <span className={inline ? 'flex flex-wrap gap-x-5 gap-y-0.5' : 'flex flex-col gap-0.5'}>
           {meals.map((m) => (
-            <span key={m.slot} className={`flex items-center gap-1.5 ${compact ? 'text-xs' : 'text-sm'}`}>
+            <span
+              key={m.slot}
+              className={`flex min-w-0 items-center gap-1.5 ${inline ? 'max-w-full' : ''} ${compact ? 'text-xs' : 'text-sm'}`}
+            >
               <span
                 className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white"
                 style={{ backgroundColor: SLOT_META[m.slot].color }}

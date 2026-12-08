@@ -89,6 +89,8 @@ export function WeekView() {
         onCreate={openCreate}
         onEdit={openEdit}
         compact
+        // the week always opens on the morning, whatever the time
+        followNow={false}
       />
 
       <div className={`grid grid-cols-7 gap-x-1.5 ${TIME_GUTTER_CLASS} pt-2`}>

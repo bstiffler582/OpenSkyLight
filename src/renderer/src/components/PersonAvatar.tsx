@@ -38,3 +38,9 @@ export function PersonAvatar({
     </span>
   )
 }
+
+/** Header avatar for the column of events that belong to no one shown, in the color those events use. */
+export function FamilyAvatar({ color, className = '' }: { color: string | null; className?: string }) {
+  if (!color) return <span className={`block shrink-0 rounded-full bg-paper-deep ${className}`} />
+  return <PersonAvatar person={{ name: 'Family', color, avatarUrl: null }} className={className} />
+}
