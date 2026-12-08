@@ -329,24 +329,26 @@ export function TimeGrid({
         </div>
       </div>
 
-      {/* zoom: how many hours fit on screen (pinch and Ctrl+wheel do the same) */}
-      <div className="absolute bottom-3 left-2 z-20 flex flex-col overflow-hidden rounded-full bg-card shadow-float">
+      {/* zoom: how many hours fit on screen (pinch and Ctrl+wheel do the same). The
+          hour labels fade out behind it rather than peeking out half-covered. */}
+      <div className="pointer-events-none absolute bottom-0 left-0 z-20 h-36 w-16 rounded-bl-card bg-linear-to-t from-card from-65% to-transparent" />
+      <div className="absolute bottom-3 left-1 z-20 flex w-13 flex-col items-center overflow-hidden rounded-full bg-card shadow-float">
         <button
           type="button"
           aria-label="Zoom in (fewer hours)"
           disabled={visibleHours <= MIN_VISIBLE_HOURS}
           onClick={() => setVisibleHours(visibleHours - ZOOM_STEP_HOURS)}
-          className="pressable flex h-11 w-11 items-center justify-center text-ink disabled:opacity-30"
+          className="pressable flex h-11 w-full items-center justify-center text-ink disabled:opacity-30"
         >
           <PlusIcon size={20} />
         </button>
-        <div className="mx-2 border-t border-line/70" />
+        <div className="w-8 border-t border-line/70" />
         <button
           type="button"
           aria-label="Zoom out (more hours)"
           disabled={visibleHours >= MAX_VISIBLE_HOURS}
           onClick={() => setVisibleHours(visibleHours + ZOOM_STEP_HOURS)}
-          className="pressable flex h-11 w-11 items-center justify-center text-ink disabled:opacity-30"
+          className="pressable flex h-11 w-full items-center justify-center text-ink disabled:opacity-30"
         >
           <MinusIcon size={20} />
         </button>

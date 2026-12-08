@@ -1,6 +1,6 @@
-// Captures the README screenshots for this fork's changes: the time-grid Day
-// and Week views, multi-day bars in Month, the per-person Agenda, and manual
-// stars in Settings.
+// Captures the README screenshots for this fork: every view (Home, Day — today
+// and another day — Week, Month, Agenda, Chores, Lists) and manual stars in
+// Settings.
 // Seeds a family through the real IPC layer. Output: docs/screenshots/fork-*.png
 import { launchApp, newUserData, cleanupUserData } from './e2e-lib.mjs'
 import { mkdirSync } from 'node:fs'
@@ -93,29 +93,87 @@ try {
     await inv('rewards:create', { title: 'Ice cream trip', costStars: 15 })
     const chore = (title, p, stars, routine) =>
       inv('chores:create', { title, personId: p, starsValue: stars, recurrence: { freq: 'daily' }, routine })
-    await chore('Make bed', emma.id, 1, 'morning')
+    const todayIso = new Date().toLocaleDateString('en-CA')
+    const c1 = await chore('Make bed', emma.id, 1, 'morning')
+    await chore('Brush teeth', emma.id, 1, 'morning')
     await chore('Feed the dog', emma.id, 2, 'evening')
+    const c2 = await chore('Make bed', leo.id, 1, 'morning')
     await chore('Set the table', leo.id, 2, 'evening')
+    await chore('Take out trash', leo.id, 2, 'evening')
+    await inv('chores:complete', { choreId: c1.id, date: todayIso })
+    await inv('chores:complete', { choreId: c2.id, date: todayIso })
+
+    // lists
+    const groceries = await inv('lists:create', { name: 'Groceries', color: '#46A758', kind: 'grocery' })
+    for (const t of ['Milk', 'Eggs', 'Tortillas', 'Avocados', 'Cheddar', 'Apples', 'Coffee']) {
+      await inv('listItems:add', { listId: groceries.id, text: t })
+    }
+    const gItems = (await inv('lists:getAll', undefined)).find((l) => l.id === groceries.id).items
+    await inv('listItems:toggle', { id: gItems[0].id })
+    await inv('listItems:toggle', { id: gItems[1].id })
+    const todos = await inv('lists:create', { name: 'Weekend projects', color: '#0091FF', kind: 'todo' })
+    for (const t of ['Fix the gate latch', 'Plant tomatoes', 'Clean the garage']) {
+      await inv('listItems:add', { listId: todos.id, text: t })
+    }
+
+    // meals around today (the Day view shows them along the bottom)
+    const meal = (off, slot, text) => {
+      const d = new Date()
+      d.setDate(d.getDate() + off)
+      return inv('meals:set', { date: d.toLocaleDateString('en-CA'), slot, text })
+    }
+    await meal(0, 'breakfast', 'Pancakes')
+    await meal(0, 'lunch', 'Turkey wraps')
+    await meal(0, 'dinner', 'Taco night')
+    await meal(1, 'dinner', 'Sheet-pan salmon')
+    await meal(2, 'dinner', 'Pizza Friday')
+    await meal(-1, 'dinner', 'Spaghetti')
+
+    // weather location for the Home screen (a live Open-Meteo fetch)
+    await inv('settings:set', { patch: { weather: { lat: 39.7392, lon: -104.9903, label: 'Denver' } } })
+    // light theme whatever the time of day the shots are taken
+    await inv('settings:set', { patch: { theme: 'light' } })
   })
 
   await page.reload()
   await page.waitForSelector('[data-app-ready="true"]', { timeout: 15000 })
-  await page.waitForTimeout(1500)
+  await page.waitForTimeout(3000) // let the weather settle
 
   const shot = (name) => page.screenshot({ path: join(outDir, name) })
+  // the day grid follows the current time; start it at 7am so the shots don't depend on when they're taken
+  const scrollGridTo7am = async () => {
+    await page.evaluate(() => {
+      const grid = document.querySelector('[data-time-grid]')
+      if (grid) grid.scrollTop = (grid.scrollHeight / 24) * 7 - 12
+    })
+    await page.waitForTimeout(300)
+  }
   const go = async (tab) => {
     await page.getByRole('button', { name: tab, exact: true }).click()
     await page.waitForTimeout(1000)
   }
 
+  await go('Home')
+  await shot('fork-home.png')
   await go('Day')
+  await scrollGridTo7am()
   await shot('fork-day.png')
+  // another day: the date is highlighted, with a way back to today
+  await page.getByLabel('Next').click()
+  await page.waitForTimeout(1000)
+  await shot('fork-day-other.png')
+  await page.getByLabel('Previous').click()
+  await page.waitForTimeout(500)
   await go('Week')
   await shot('fork-week.png')
   await go('Month')
   await shot('fork-month.png')
   await go('Agenda')
   await shot('fork-agenda.png')
+  await go('Chores')
+  await shot('fork-chores.png')
+  await go('Lists')
+  await shot('fork-lists.png')
 
   await page.getByLabel('Settings').click()
   await page.locator('.animate-sheet-up').getByRole('button', { name: 'Stars', exact: true }).click()
