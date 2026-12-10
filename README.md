@@ -53,9 +53,8 @@ Agenda view:
   ago") with a **Today** button to jump back, and the date between the header
   arrows turns orange.
 - The day's meals sit in a strip along the bottom, side by side, wrapping only
-  when they run out of room. Tap the strip to edit them. Meals are a weekly
-  plan: they're set per weekday (e.g. every Friday is pizza) and repeat each
-  week until you change them.
+  when they run out of room. Tap the strip to edit them. Meals repeat weekly
+  (see [Meals are a weekly plan](#meals-are-a-weekly-plan)).
 
 ![Day view with a column per family member](docs/screenshots/fork-day.png)
 
@@ -97,6 +96,18 @@ everyone, with the person's picture or initials at the top.
 
 ![Agenda view with a column per family member](docs/screenshots/fork-agenda.png)
 
+## Meals are a weekly plan
+
+Meals belong to a day of the week instead of a date: set Friday's dinner to
+pizza once and every Friday shows pizza until someone changes it. It works more
+like a list of meal ideas than a day-by-day planner. The Day and Week views, the
+Home screen's meal tile and the companion app all show the plan for each date's
+weekday. Editing a day's meals, from the calendar views or the companion app,
+changes that weekday for every week.
+
+Updating keeps meals already planned: for each weekday and meal, the entry with
+the latest date carries over.
+
 ## Giving and taking stars by hand
 
 The Chores tab in Settings is now called **Stars**. It shows each person's star
@@ -106,6 +117,32 @@ changes are parent-only (behind the PIN) and are recorded in the star ledger as
 manual adjustments.
 
 ![Settings, Stars tab with per-person balances and +/- buttons](docs/screenshots/fork-stars.png)
+
+## Denying a reward request
+
+Reward requests waiting for approval have a **Deny** button next to **Grant**.
+Denying a request gives back the stars that were spent on it. A request can
+only be granted or denied once.
+
+## Companion app: run the family from your phone
+
+The companion app (the web app phones open by scanning the QR code in Settings)
+can do most day-to-day admin, not just lists and meals:
+
+- **Stars** (was **Chores**): approve or deny reward requests, give or take away
+  stars, and add, edit or delete chores with the same options as the display
+  (who, how many stars, morning/evening routine, and every day, chosen weekdays
+  or one time).
+- **Agenda**: add, edit and delete events. The editor has the display's
+  options: who, date and times, all day, how it repeats (with an end date),
+  location and calendar. Repeating events ask whether a change is for just this
+  one, this and following, or all of them. Events on read-only calendars open
+  but can't be changed.
+- **Meals**: edit the weekly plan, Sunday to Saturday.
+
+Pairing a phone still needs the parent PIN, so a paired phone counts as a parent
+and these changes don't ask for the PIN again. It still can't change the
+display's settings or the PIN. **Unpair all** in Settings removes access.
 
 ## Chores and lists
 
@@ -123,6 +160,14 @@ checked in the app's main process, not just on screen. Shutting down or logging
 off the computer, stopping the app from a terminal (Ctrl+C) or a service
 manager, and installing an update still close it without the PIN.
 
+## Phone app QR code on the PIN screen
+
+When Settings asks for the parent PIN, the PIN pad also shows a QR code with
+the companion app's address, so a parent can scan it and use their phone
+instead. It's the plain address, not a pairing link: a phone that's already
+paired opens straight in, and others see the pairing screen. The code only
+shows while the companion app is turned on.
+
 ## Family member pictures
 
 Each family member can have a picture (JPG or PNG), picked in Settings → Family.
@@ -132,6 +177,9 @@ that person's color. People without a picture keep their initials, as before.
 
 ## Smaller changes
 
+- **Window mode** in Settings → General switches between kiosk (full screen)
+  and a normal window right away. It's parent-only and lasts until the app
+  restarts, so a reboot always comes back in kiosk mode.
 - The default screen can now be **Month**, as well as Home or Week.
 - Times are written without a space before am/pm ("9:30am" instead of
   "9:30 am") everywhere they appear.
@@ -143,6 +191,15 @@ that person's color. People without a picture keep their initials, as before.
 - Changing an event's location (or how it repeats) now shows up straight away
   when you reopen the event. Before, the editor could show the old value for
   up to 30 seconds after saving.
+- Moving a whole repeating series (a new time or day, all day on or off, or a
+  new repeat pattern) no longer leaves duplicates. Before, an occurrence you
+  had changed on its own stayed at the old time next to the moved one, and a
+  deleted one could come back. Now, as in Outlook and Google Calendar, the
+  series starts fresh: changes made to single occurrences are undone and
+  deleted ones return. The editor warns first when that would happen. Edits
+  that don't move the series (title, location, people, end time) keep them.
+- In the Day and Week views, 10pm and 11pm can be scrolled into view. Before,
+  the zoom buttons covered their labels at the bottom of the scroll.
 
 ## Screenshots
 
