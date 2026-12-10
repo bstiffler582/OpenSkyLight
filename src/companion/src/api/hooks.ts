@@ -1,5 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ChoreCreateInput, ChoreUpdateInput } from '@shared/types'
+import type {
+  ChoreCreateInput,
+  ChoreUpdateInput,
+  EventCreateInput,
+  EventDeleteInput,
+  EventUpdateInput,
+  MealSlotKind,
+  Weekday
+} from '@shared/types'
 import { rpc } from './client'
 
 /** Phone tabs get suspended constantly — focus/reconnect refetch is the real
@@ -14,10 +22,10 @@ export function useLists() {
   return useQuery({ queryKey: ['lists'], queryFn: () => rpc('lists:getAll', undefined), ...LIVE })
 }
 
-export function useMeals(start: string, end: string) {
+export function useMeals() {
   return useQuery({
-    queryKey: ['meals', start, end],
-    queryFn: () => rpc('meals:getRange', { start, end }),
+    queryKey: ['meals'],
+    queryFn: () => rpc('meals:list', undefined),
     ...LIVE
   })
 }
@@ -40,6 +48,28 @@ export function useOccurrences(start: string, end: string) {
     queryFn: () => rpc('events:getOccurrences', { start, end }),
     ...LIVE
   })
+}
+
+export function useCalendars() {
+  return useQuery({ queryKey: ['calendars'], queryFn: () => rpc('calendars:list', undefined), ...LIVE })
+}
+
+/** Full event row (location, recurrence) for the editor. */
+export function useEventDetail(id: string | null) {
+  return useQuery({
+    queryKey: ['event', id],
+    queryFn: () => rpc('events:get', { id: id! }),
+    enabled: id !== null
+  })
+}
+
+export function useEventMutations() {
+  const keys = [['occurrences'], ['event']]
+  return {
+    create: useInvalidatingMutation((input: EventCreateInput) => rpc('events:create', input), keys),
+    update: useInvalidatingMutation((input: EventUpdateInput) => rpc('events:update', input), keys),
+    remove: useInvalidatingMutation((input: EventDeleteInput) => rpc('events:delete', input), keys)
+  }
 }
 
 export function useInvalidatingMutation<TInput, TOutput>(
@@ -71,9 +101,30 @@ export function useListMutations() {
 export function useMealMutations() {
   return {
     set: useInvalidatingMutation(
-      (input: { date: string; slot: 'breakfast' | 'lunch' | 'dinner' | 'snack'; text: string | null }) =>
+      (input: { weekday: Weekday; slot: MealSlotKind; text: string | null }) =>
         rpc('meals:set', input),
       [['meals']]
+    )
+  }
+}
+
+export function useRedemptions() {
+  return useQuery({ queryKey: ['redemptions'], queryFn: () => rpc('rewards:redemptions', undefined), ...LIVE })
+}
+
+export function useRedemptionMutations() {
+  const keys = [['redemptions'], ['balances']]
+  return {
+    grant: useInvalidatingMutation((input: { redemptionId: string }) => rpc('rewards:grant', input), keys),
+    deny: useInvalidatingMutation((input: { redemptionId: string }) => rpc('rewards:deny', input), keys)
+  }
+}
+
+export function useStarMutations() {
+  return {
+    adjust: useInvalidatingMutation(
+      (input: { personId: string; delta: number }) => rpc('stars:adjust', input),
+      [['balances']]
     )
   }
 }
@@ -83,6 +134,7 @@ export function useChoreMutations() {
   return {
     create: useInvalidatingMutation((input: ChoreCreateInput) => rpc('chores:create', input), keys),
     update: useInvalidatingMutation((input: ChoreUpdateInput) => rpc('chores:update', input), keys),
+    remove: useInvalidatingMutation((input: { id: string }) => rpc('chores:delete', input), keys),
     complete: useInvalidatingMutation((input: { choreId: string; date: string }) => rpc('chores:complete', input), keys),
     uncomplete: useInvalidatingMutation(
       (input: { choreId: string; date: string }) => rpc('chores:uncomplete', input),

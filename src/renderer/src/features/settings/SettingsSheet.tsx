@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { CalendarDto, ChoreDto, PersonDto, PersonRole, RecurrenceInput, RewardDto } from '@shared/types'
 import { PERSON_COLORS } from '@shared/types'
 import { describeRecurrence } from '@shared/recurrence/build'
@@ -21,6 +21,8 @@ import {
   useGoogleMutations,
   useGoogleStatus,
   useIcsMutations,
+  useKioskMode,
+  useKioskModeMutation,
   usePeople,
   usePeopleMutations,
   useRemoteCalendars,
@@ -66,6 +68,7 @@ export function SettingsSheet() {
         open
         title="Enter parent PIN"
         error={pinError}
+        aside={<PhoneAppQr />}
         onClose={close}
         onSubmit={(pin) =>
           authMutations.verifyPin.mutate(
@@ -101,6 +104,36 @@ export function SettingsSheet() {
       {tab === 'stars' && <StarsTab />}
       {tab === 'general' && <GeneralTab />}
     </Sheet>
+  )
+}
+
+/**
+ * QR code for the companion web app's address, shown beside the settings PIN pad
+ * so a parent can jump to the phone app instead. Just the URL, not a pairing link:
+ * an already-paired phone opens straight in; others land on the pairing screen.
+ */
+function PhoneAppQr() {
+  const { data: status } = useCompanionStatus()
+  const url = status?.running ? status.urls[0] : undefined
+  const [qr, setQr] = useState<{ url: string; dataUrl: string } | null>(null)
+  useEffect(() => {
+    if (!url) return
+    let cancelled = false
+    void QRCode.toDataURL(url, { width: 360, margin: 1 }).then((dataUrl) => {
+      if (!cancelled) setQr({ url, dataUrl })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [url])
+  if (!url || qr?.url !== url) return null
+  return (
+    <div className="flex w-56 flex-col items-center gap-3 border-l border-line pl-8 text-center">
+      <h3 className="font-display text-xl font-semibold">Or use your phone</h3>
+      <img src={qr.dataUrl} alt="QR code for the phone app" className="h-44 w-44 rounded-xl bg-white p-2" />
+      <p className="text-sm font-semibold text-ink-faint">Scan to open the phone app</p>
+      <p className="text-xs font-bold break-all text-ink-faint">{url}</p>
+    </div>
   )
 }
 
@@ -637,6 +670,7 @@ function StarsTab() {
       {redemptions.length > 0 && (
         <div>
           <FieldLabel>Waiting for approval</FieldLabel>
+          <p className="mb-2 text-sm font-semibold text-ink-faint">Denying a request gives the stars back.</p>
           <div className="flex flex-col gap-2">
             {redemptions.map((r) => (
               <div key={r.id} className="flex items-center gap-3 rounded-2xl bg-sun-soft p-3">
@@ -644,6 +678,12 @@ function StarsTab() {
                   {peopleById.get(r.personId)?.name ?? 'Someone'} → {r.rewardTitle}
                 </span>
                 <span className="text-base font-extrabold text-ember-deep">★ {r.starsSpent}</span>
+                <BigButton
+                  variant="ghost"
+                  onClick={() => rewardMutations.deny.mutate({ redemptionId: r.id })}
+                >
+                  Deny
+                </BigButton>
                 <BigButton onClick={() => rewardMutations.grant.mutate({ redemptionId: r.id })}>Grant</BigButton>
               </div>
             ))}
@@ -1227,6 +1267,28 @@ function SleepSection() {
   )
 }
 
+function WindowModeSection() {
+  const { data } = useKioskMode()
+  const mutation = useKioskModeMutation()
+  if (!data) return null
+  return (
+    <div>
+      <FieldLabel>Window mode</FieldLabel>
+      <SegmentedControl
+        value={data.kiosk ? 'kiosk' : 'windowed'}
+        onChange={(mode) => mutation.mutate(mode === 'kiosk')}
+        options={[
+          { value: 'kiosk', label: 'Kiosk (full screen)' },
+          { value: 'windowed', label: 'Windowed' }
+        ]}
+      />
+      <p className="mt-2 text-sm font-semibold text-ink-faint">
+        Applies right away. The app goes back to its usual mode the next time it starts.
+      </p>
+    </div>
+  )
+}
+
 function GeneralTab() {
   const { data: settings } = useSettings()
   const mutation = useSettingsMutation()
@@ -1293,6 +1355,7 @@ function GeneralTab() {
           ]}
         />
       </div>
+      <WindowModeSection />
       <div className="flex items-center gap-3 rounded-2xl bg-paper-deep/50 p-4">
         <span className="flex-1 text-base font-semibold text-ink-soft">
           Launch OpenSkyLight when the computer starts (installed app only)

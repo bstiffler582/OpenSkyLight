@@ -39,3 +39,33 @@ export function createMainWindow(): BrowserWindow {
   }
   return win
 }
+
+const WINDOWED_SIZE = { width: 1280, height: 800 }
+
+/** Whether the main window is currently in kiosk (locked fullscreen) mode. */
+export function isKioskMode(): boolean {
+  const [win] = BrowserWindow.getAllWindows()
+  return win ? win.isKiosk() : false
+}
+
+/**
+ * Switches the main window between kiosk fullscreen and a normal resizable window
+ * at runtime. Not persisted: the next launch uses the default (or --kiosk / --windowed).
+ */
+export function setKioskMode(kiosk: boolean): boolean {
+  const [win] = BrowserWindow.getAllWindows()
+  if (!win) return false
+  if (win.isKiosk() === kiosk) return kiosk
+  if (kiosk) {
+    win.setKiosk(true)
+    win.setFullScreen(true)
+  } else {
+    win.setKiosk(false)
+    win.setFullScreen(false)
+    // a window that started in kiosk has no prior bounds to restore to
+    win.setSize(WINDOWED_SIZE.width, WINDOWED_SIZE.height)
+    win.center()
+  }
+  win.focus()
+  return win.isKiosk()
+}

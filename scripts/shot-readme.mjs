@@ -111,11 +111,11 @@ try {
       await inv('listItems:add', { listId: todos.id, text: t })
     }
 
-    // meals around today
+    // weekly meals around today
     const meal = (off, slot, text) => {
       const d = new Date()
       d.setDate(d.getDate() + off)
-      return inv('meals:set', { date: dayIso(d), slot, text })
+      return inv('meals:set', { weekday: d.getDay(), slot, text })
     }
     await meal(0, 'breakfast', 'Pancakes')
     await meal(0, 'dinner', 'Taco night')

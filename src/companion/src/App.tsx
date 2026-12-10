@@ -3,16 +3,16 @@ import { DateTime } from 'luxon'
 import { getToken, setUnauthorizedHandler } from './api/client'
 import { ListsPage } from './pages/ListsPage'
 import { MealsPage } from './pages/MealsPage'
-import { ChoresPage } from './pages/ChoresPage'
+import { StarsPage } from './pages/StarsPage'
 import { AgendaPage } from './pages/AgendaPage'
 import { PairScreen } from './pages/PairScreen'
 
-type TabId = 'lists' | 'meals' | 'chores' | 'agenda'
+type TabId = 'lists' | 'meals' | 'stars' | 'agenda'
 
 const TABS: { id: TabId; label: string; icon: string }[] = [
   { id: 'lists', label: 'Lists', icon: '✓' },
   { id: 'meals', label: 'Meals', icon: '🍽' },
-  { id: 'chores', label: 'Chores', icon: '★' },
+  { id: 'stars', label: 'Stars', icon: '★' },
   { id: 'agenda', label: 'Agenda', icon: '▤' }
 ]
 
@@ -38,7 +38,7 @@ export default function App() {
         <div key={tab} className="animate-rise">
           {tab === 'lists' && <ListsPage />}
           {tab === 'meals' && <MealsPage />}
-          {tab === 'chores' && <ChoresPage />}
+          {tab === 'stars' && <StarsPage />}
           {tab === 'agenda' && <AgendaPage />}
         </div>
       </main>

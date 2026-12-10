@@ -9,7 +9,7 @@ import { RepeatIcon } from '../../components/icons'
 import { FamilyAvatar, PersonAvatar } from '../../components/PersonAvatar'
 import { useCalendarData, useViewRange } from './useCalendarData'
 import { TimeGrid, TIME_GUTTER_CLASS, type TimeGridColumn } from './TimeGrid'
-import { MealsDialog, MealStrip, useMealsForRange } from '../meals/Meals'
+import { MealsDialog, MealStrip, useWeeklyMeals } from '../meals/Meals'
 
 /**
  * One day, with a time-grid column for each shown family member (as in the
@@ -36,7 +36,7 @@ export function DayView() {
   const day = DateTime.fromISO(focusedDate, { zone: ZONE })
   const today = DateTime.now().setZone(ZONE).startOf('day')
   const isToday = day.hasSame(today, 'day')
-  const mealsByDay = useMealsForRange(range)
+  const mealsFor = useWeeklyMeals()
   const [mealDate, setMealDate] = useState<string | null>(null)
 
   const columns = useMemo(() => {
@@ -94,7 +94,7 @@ export function DayView() {
       )}
       <MealsDialog
         date={mealDate}
-        meals={mealDate ? (mealsByDay.get(mealDate) ?? []) : []}
+        meals={mealDate ? mealsFor(mealDate) : []}
         onClose={() => setMealDate(null)}
       />
 
@@ -159,7 +159,7 @@ export function DayView() {
       />
 
       <div className="animate-rise mt-3 shrink-0">
-        <MealStrip date={focusedDate} meals={mealsByDay.get(focusedDate) ?? []} onOpen={setMealDate} compact={false} inline />
+        <MealStrip date={focusedDate} meals={mealsFor(focusedDate)} onOpen={setMealDate} compact={false} inline />
       </div>
     </div>
   )

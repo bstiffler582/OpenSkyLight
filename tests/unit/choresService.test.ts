@@ -91,6 +91,29 @@ describe('chores + rewards', () => {
     expect(rewards.pendingRedemptions()).toHaveLength(0)
   })
 
+  it('denying a request gives the stars back, once', () => {
+    chores.adjustStars('kid1', 20)
+    const reward = rewards.create({ title: 'Ice cream', costStars: 15 })
+    const redemption = rewards.redeem(reward.id, 'kid1')
+    expect(chores.balanceOf('kid1')).toBe(5)
+    rewards.deny(redemption.id)
+    expect(chores.balanceOf('kid1')).toBe(20)
+    expect(rewards.pendingRedemptions()).toHaveLength(0)
+    // a second deny, or a grant after a deny, finds nothing pending
+    expect(() => rewards.deny(redemption.id)).toThrow()
+    expect(() => rewards.grant(redemption.id)).toThrow()
+    expect(chores.balanceOf('kid1')).toBe(20)
+  })
+
+  it('a granted request can no longer be denied', () => {
+    chores.adjustStars('kid1', 15)
+    const reward = rewards.create({ title: 'Ice cream', costStars: 15 })
+    const redemption = rewards.redeem(reward.id, 'kid1')
+    rewards.grant(redemption.id)
+    expect(() => rewards.deny(redemption.id)).toThrow()
+    expect(chores.balanceOf('kid1')).toBe(0)
+  })
+
   it('manually added stars count toward the balance and can be spent', () => {
     expect(chores.adjustStars('kid1', 1)).toEqual({ balance: 1 })
     expect(chores.adjustStars('kid1', 2)).toEqual({ balance: 3 })

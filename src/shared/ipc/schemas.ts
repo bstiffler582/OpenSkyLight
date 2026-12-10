@@ -243,12 +243,13 @@ export const listUpdateSchema = z.object({
 export const listItemAddSchema = z.object({ listId: id, text: z.string().trim().min(1).max(300) })
 export const listIdSchema = z.object({ listId: id })
 
-export const mealsRangeSchema = z.object({ start: isoDate, end: isoDate })
 export const mealSetSchema = z.object({
-  date: isoDate,
+  weekday: z.number().int().min(0).max(6),
   slot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
   text: z.string().trim().max(200).nullable()
 })
+
+export const kioskModeSchema = z.object({ kiosk: z.boolean() })
 
 export const citySearchSchema = z.object({ query: z.string().trim().min(2).max(80) })
 

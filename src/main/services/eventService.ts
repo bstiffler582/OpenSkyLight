@@ -147,8 +147,21 @@ export function createEventService(db: AppDb) {
       originalStartAt: row.originalStartAt,
       status: row.status,
       readOnly: cal.readOnly,
-      personIds
+      personIds,
+      hasOverrides: row.rrule !== null && hasOverrides(row)
     }
+  }
+
+  /** Whether a series has occurrences that were individually changed or deleted. */
+  function hasOverrides(row: EventRow): boolean {
+    if ((parseArr(row.exdates) ?? []).length > 0) return true
+    const [exception] = db
+      .select({ id: events.id })
+      .from(events)
+      .where(and(eq(events.recurringEventId, row.id), isNull(events.deletedAt)))
+      .limit(1)
+      .all()
+    return exception !== undefined
   }
 
   function getEvent(id: string): EventDto | null {
@@ -318,8 +331,19 @@ export function createEventService(db: AppDb) {
         patch.rrule = changes.recurrence
           ? buildRRuleString(changes.recurrence, changes.tz ?? row.tz)
           : null
+      }
+      // Moving when the occurrences happen (new start time or date, all-day on/off,
+      // or a new pattern) resets the series, as Outlook and Google Calendar do:
+      // individually changed occurrences are dropped and deleted ones come back.
+      // Overrides are keyed by their original start, so keeping them after a move
+      // would leave them stranded beside the moved occurrence (a duplicate). Edits
+      // that don't move occurrences (title, location, people, duration) keep them.
+      const movesOccurrences =
+        changes.recurrence !== undefined ||
+        (patch.startAt !== undefined && patch.startAt !== row.startAt) ||
+        (changes.allDay !== undefined && changes.allDay !== row.allDay)
+      if (row.rrule !== null && movesOccurrences) {
         patch.exdates = null
-        // overrides belonged to the old pattern
         tx.update(events)
           .set({ deletedAt: now() })
           .where(and(eq(events.recurringEventId, row.id), isNull(events.deletedAt)))

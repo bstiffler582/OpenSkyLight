@@ -1,39 +1,37 @@
-import { and, eq, gte, lte } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { AppDb } from '../db/client'
-import { mealSlots } from '../db/schema'
-import { uuidv7 } from '@shared/uuid'
-import type { MealSlotDto, MealSlotKind } from '@shared/types'
+import { weeklyMeals } from '../db/schema'
+import { MEAL_SLOTS, type MealSlotDto, type MealSlotKind, type Weekday } from '@shared/types'
 
+/**
+ * Meals are a recurring weekly plan ("meal ideas"): each (weekday, slot) holds one
+ * entry that repeats every week until someone changes it.
+ */
 export function createMealsService(db: AppDb) {
-  /** Inclusive date range of meal entries. */
-  function getRange(start: string, end: string): MealSlotDto[] {
+  function list(): MealSlotDto[] {
     return db
       .select()
-      .from(mealSlots)
-      .where(and(gte(mealSlots.date, start), lte(mealSlots.date, end)))
+      .from(weeklyMeals)
       .all()
-      .filter((r) => (r.freeText ?? '').length > 0)
-      .map((r) => ({ date: r.date, slot: r.slot, text: r.freeText! }))
+      .map((r) => ({ weekday: r.weekday as Weekday, slot: r.slot, text: r.text }))
+      .sort((a, b) => a.weekday - b.weekday || MEAL_SLOTS.indexOf(a.slot) - MEAL_SLOTS.indexOf(b.slot))
   }
 
-  function set(date: string, slot: MealSlotKind, text: string | null): void {
-    const [existing] = db
-      .select()
-      .from(mealSlots)
-      .where(and(eq(mealSlots.date, date), eq(mealSlots.slot, slot)))
-      .all()
-    if (text === null || text.trim() === '') {
-      if (existing) db.delete(mealSlots).where(eq(mealSlots.id, existing.id)).run()
+  function set(weekday: Weekday, slot: MealSlotKind, text: string | null): void {
+    const trimmed = text?.trim() ?? ''
+    if (trimmed === '') {
+      db.delete(weeklyMeals)
+        .where(and(eq(weeklyMeals.weekday, weekday), eq(weeklyMeals.slot, slot)))
+        .run()
       return
     }
-    if (existing) {
-      db.update(mealSlots).set({ freeText: text.trim() }).where(eq(mealSlots.id, existing.id)).run()
-    } else {
-      db.insert(mealSlots).values({ id: uuidv7(), date, slot, freeText: text.trim() }).run()
-    }
+    db.insert(weeklyMeals)
+      .values({ weekday, slot, text: trimmed })
+      .onConflictDoUpdate({ target: [weeklyMeals.weekday, weeklyMeals.slot], set: { text: trimmed } })
+      .run()
   }
 
-  return { getRange, set }
+  return { list, set }
 }
 
 export type MealsService = ReturnType<typeof createMealsService>

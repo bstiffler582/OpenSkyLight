@@ -116,11 +116,11 @@ try {
       await inv('listItems:add', { listId: todos.id, text: t })
     }
 
-    // meals around today (the Day view shows them along the bottom)
+    // weekly meals around today (the Day view shows them along the bottom)
     const meal = (off, slot, text) => {
       const d = new Date()
       d.setDate(d.getDate() + off)
-      return inv('meals:set', { date: d.toLocaleDateString('en-CA'), slot, text })
+      return inv('meals:set', { weekday: d.getDay(), slot, text })
     }
     await meal(0, 'breakfast', 'Pancakes')
     await meal(0, 'lunch', 'Turkey wraps')

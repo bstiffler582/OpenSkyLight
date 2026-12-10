@@ -85,6 +85,11 @@ export interface EventDto {
   status: EventStatus
   readOnly: boolean
   personIds: string[]
+  /**
+   * A series with occurrences that were individually changed or deleted. Moving
+   * the whole series (time, all-day, pattern) resets those, so editors warn first.
+   */
+  hasOverrides: boolean
 }
 
 export interface OccurrenceDto {
@@ -217,9 +222,12 @@ export type MealSlotKind = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
 export const MEAL_SLOTS: MealSlotKind[] = ['breakfast', 'lunch', 'dinner', 'snack']
 
+/** 0 = Sunday … 6 = Saturday (same convention as weekStartsOn / Date.getDay) */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
+
+/** A recurring weekly meal: the same every week until someone changes it. */
 export interface MealSlotDto {
-  /** YYYY-MM-DD */
-  date: string
+  weekday: Weekday
   slot: MealSlotKind
   text: string
 }
@@ -291,7 +299,7 @@ export interface RedemptionDto {
   personId: string
   starsSpent: number
   redeemedAt: string
-  status: 'pending' | 'granted'
+  status: 'pending' | 'granted' | 'denied'
 }
 
 export interface AppSettings {

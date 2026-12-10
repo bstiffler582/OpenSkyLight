@@ -41,9 +41,10 @@ try {
     await inv('listItems:toggle', { id: items[0].id })
     const todos = await inv('lists:create', { name: 'Weekend projects', color: '#0091FF', kind: 'todo' })
     await inv('listItems:add', { listId: todos.id, text: 'Fix the gate latch' })
-    await inv('meals:set', { date: day(), slot: 'breakfast', text: 'Pancakes' })
-    await inv('meals:set', { date: day(), slot: 'dinner', text: 'Taco night' })
-    await inv('meals:set', { date: day(1), slot: 'dinner', text: 'Sheet-pan salmon' })
+    const wd = (off = 0) => (new Date().getDay() + off) % 7
+    await inv('meals:set', { weekday: wd(), slot: 'breakfast', text: 'Pancakes' })
+    await inv('meals:set', { weekday: wd(), slot: 'dinner', text: 'Taco night' })
+    await inv('meals:set', { weekday: wd(1), slot: 'dinner', text: 'Sheet-pan salmon' })
     const c1 = await inv('chores:create', { title: 'Make bed', personId: emma.id, starsValue: 1, recurrence: { freq: 'daily' } })
     await inv('chores:create', { title: 'Feed the dog', personId: emma.id, starsValue: 2, recurrence: { freq: 'daily' } })
     await inv('chores:create', { title: 'Take out trash', personId: leo.id, starsValue: 2, recurrence: { freq: 'daily' } })
@@ -75,7 +76,7 @@ try {
   await phone.waitForTimeout(600)
   await phone.screenshot({ path: 'shots/companion-meals.png' })
 
-  await phone.getByRole('button', { name: /Chores/ }).click()
+  await phone.getByRole('button', { name: /Stars/ }).click()
   await phone.waitForTimeout(600)
   await phone.screenshot({ path: 'shots/companion-chores.png' })
 

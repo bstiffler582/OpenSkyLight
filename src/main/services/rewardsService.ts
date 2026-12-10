@@ -117,7 +117,30 @@ export function createRewardsService(db: AppDb, choresService: ChoresService) {
     if (result.changes === 0) throw notFound('Redemption')
   }
 
-  return { list, create, update, remove, redeem, pendingRedemptions, grant }
+  /** Turn a pending request down: the stars spent on it go back to the person. */
+  function deny(redemptionId: string): void {
+    db.transaction((tx) => {
+      const [row] = tx
+        .select()
+        .from(rewardRedemptions)
+        .where(and(eq(rewardRedemptions.id, redemptionId), eq(rewardRedemptions.status, 'pending')))
+        .all()
+      if (!row) throw notFound('Redemption')
+      tx.update(rewardRedemptions).set({ status: 'denied' }).where(eq(rewardRedemptions.id, redemptionId)).run()
+      tx.insert(starLedger)
+        .values({
+          id: uuidv7(),
+          personId: row.personId,
+          delta: row.starsSpent,
+          reason: 'redemption_refund',
+          refId: redemptionId,
+          createdAt: isoUtc(DateTime.utc())
+        })
+        .run()
+    })
+  }
+
+  return { list, create, update, remove, redeem, pendingRedemptions, grant, deny }
 }
 
 export type RewardsService = ReturnType<typeof createRewardsService>

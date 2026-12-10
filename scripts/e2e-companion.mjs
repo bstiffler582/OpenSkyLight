@@ -61,9 +61,39 @@ try {
   if (!created.ok) throw new Error(`lists:create: ${JSON.stringify(created)}`)
   const item = await (await rpc('listItems:add', { listId: created.data.id, text: 'Oat milk' })).json()
   if (!item.ok) throw new Error(`listItems:add: ${JSON.stringify(item)}`)
-  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-  const meal = await (await rpc('meals:set', { date: today, slot: 'dinner', text: 'Phone tacos' })).json()
+  const meal = await (await rpc('meals:set', { weekday: new Date().getDay(), slot: 'dinner', text: 'Phone tacos' })).json()
   if (!meal.ok) throw new Error(`meals:set: ${JSON.stringify(meal)}`)
+
+  // stars: a phone can award and remove stars, but never below zero
+  const kid = await page.evaluate(async () => {
+    const r = await window.osl.invoke('people:create', { name: 'Phone kid', color: '#0091FF', role: 'child' })
+    if (!r.ok) throw new Error(`people:create: ${r.error?.message}`)
+    return r.data
+  })
+  const plus = await (await rpc('stars:adjust', { personId: kid.id, delta: 2 })).json()
+  if (!plus.ok || plus.data.balance !== 2) throw new Error(`stars:adjust +2: ${JSON.stringify(plus)}`)
+  const minus = await (await rpc('stars:adjust', { personId: kid.id, delta: -1 })).json()
+  if (!minus.ok || minus.data.balance !== 1) throw new Error(`stars:adjust -1: ${JSON.stringify(minus)}`)
+  const over = await (await rpc('stars:adjust', { personId: kid.id, delta: -5 })).json()
+  if (over.ok) throw new Error('stars:adjust must refuse to go below zero')
+
+  // events: a phone can create, edit and delete events
+  const cals = await (await rpc('calendars:list', undefined)).json()
+  const cal = cals.data.find((c) => !c.readOnly)
+  const evStart = new Date(Date.now() + 3600_000)
+  const created2 = await (await rpc('events:create', {
+    calendarId: cal.id, title: 'Phone dentist', start: evStart.toISOString(),
+    end: new Date(evStart.getTime() + 3600_000).toISOString(), tz: 'UTC', allDay: false, personIds: [kid.id], recurrence: null
+  })).json()
+  if (!created2.ok) throw new Error(`events:create: ${JSON.stringify(created2)}`)
+  const upd = await (await rpc('events:update', { id: created2.data.id, scope: 'all', changes: { title: 'Phone orthodontist' } })).json()
+  if (!upd.ok) throw new Error(`events:update: ${JSON.stringify(upd)}`)
+  const got = await (await rpc('events:get', { id: created2.data.id })).json()
+  if (got.data?.title !== 'Phone orthodontist') throw new Error(`events:get after update: ${JSON.stringify(got)}`)
+  await page.getByRole('button', { name: 'Agenda', exact: true }).click()
+  await page.waitForSelector('text=Phone orthodontist', { timeout: 5000 })
+  const del = await (await rpc('events:delete', { id: created2.data.id, scope: 'all' })).json()
+  if (!del.ok) throw new Error(`events:delete: ${JSON.stringify(del)}`)
 
   // zod still guards the HTTP path
   const invalid = await (await rpc('lists:create', { name: '', color: 'red', kind: 'grocery' })).json()
@@ -86,7 +116,7 @@ try {
   const downStatus = await page.evaluate(async () => (await window.osl.invoke('companion:getStatus', undefined)).data)
   if (downStatus.running) throw new Error('server still running after disable')
 
-  console.log('COMPANION E2E PASS: pair, auth, allowlist, phone edit visible on kiosk, unpair, disable')
+  console.log('COMPANION E2E PASS: pair, auth, allowlist, phone edit visible on kiosk, stars adjust, events CRUD, unpair, disable')
 } finally {
   await app.close()
   rmSync(userData, { recursive: true, force: true })

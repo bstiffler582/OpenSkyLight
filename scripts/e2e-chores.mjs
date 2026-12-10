@@ -1,6 +1,6 @@
 // E2E: full chores + rewards loop through the real UI —
 // add a child, create a chore and a reward, check the chore off on the board,
-// redeem the reward, and grant it as a parent.
+// redeem the reward, and grant it as a parent; then deny a second request.
 import { _electron as electron } from 'playwright-core'
 import { waitForBoot } from './e2e-lib.mjs'
 import { createRequire } from 'node:module'
@@ -78,7 +78,25 @@ try {
     throw new Error('− Star should be disabled at 0 stars')
   }
 
-  console.log('CHORES E2E PASS: chore checked, stars awarded, reward redeemed and granted, bonus star added and removed')
+  // 9. a denied request gives the stars back: earn 2, spend them on Ice cream, deny
+  // (the chore and reward also read "★ 2"; the balance is the tabular figure)
+  const balance = (text) => sheet().locator('.tabular-nums', { hasText: text }).waitFor({ timeout: 5000 })
+  await sheet().getByRole('button', { name: 'Star', exact: true }).click()
+  await sheet().getByRole('button', { name: 'Star', exact: true }).click()
+  await balance('★ 2')
+  await page.evaluate(async () => {
+    const [reward] = (await window.osl.invoke('rewards:list', undefined)).data
+    const [kid] = (await window.osl.invoke('people:list', undefined)).data
+    const res = await window.osl.invoke('rewards:redeem', { rewardId: reward.id, personId: kid.id })
+    if (!res.ok) throw new Error(`redeem: ${res.error.message}`)
+  })
+  await page.waitForSelector('text=Waiting for approval', { timeout: 5000 })
+  await balance('★ 0')
+  await page.getByRole('button', { name: 'Deny', exact: true }).click()
+  await page.waitForSelector('text=Waiting for approval', { state: 'detached', timeout: 5000 })
+  await balance('★ 2')
+
+  console.log('CHORES E2E PASS: chore checked, stars awarded, reward redeemed and granted, bonus star added and removed, denied request refunded')
 } finally {
   await app.close()
   rmSync(userData, { recursive: true, force: true })

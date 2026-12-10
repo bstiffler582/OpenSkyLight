@@ -10,7 +10,6 @@ import {
   useBalances,
   useChoresDay,
   useLists,
-  useMeals,
   usePeople,
   useSettings,
   useWeather
@@ -21,7 +20,7 @@ import { useTimers } from '../../stores/timerStore'
 import { formatDuration } from '@shared/timer'
 import { startAlarm, stopAlarm } from '../../lib/alarm'
 import { weatherIcon } from '../weather/WeatherHeader'
-import { SLOT_META } from '../meals/Meals'
+import { SLOT_META, useWeeklyMeals } from '../meals/Meals'
 import { ZONE } from '../../stores/uiStore'
 import { formatTime } from '../../lib/format'
 import { PersonAvatar } from '../../components/PersonAvatar'
@@ -259,7 +258,7 @@ export function ListTile({ tile, compact }: TileProps) {
 }
 
 export function MealsTile({ compact }: TileProps) {
-  const { data: meals = [] } = useMeals(today(), today())
+  const meals = useWeeklyMeals()(today())
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <TileTitle>Meals today</TileTitle>

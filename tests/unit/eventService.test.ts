@@ -117,6 +117,77 @@ describe('eventService', () => {
     expect(occs[0].start).toBe('2026-06-01T15:00:00Z') // first occurrence moved too
   })
 
+  describe("scope 'all' edits and individually changed occurrences", () => {
+    const JUN1_4 = { start: '2026-06-01T00:00:00Z', end: '2026-06-05T00:00:00Z' }
+    function seriesWithOverrides() {
+      const event = createDaily9am()
+      // Jun 3 renamed, Jun 2 deleted
+      service.update({ id: event.id, scope: 'this', occurrenceStart: '2026-06-03T14:00:00Z', changes: { title: 'Pancake day' } })
+      service.remove({ id: event.id, scope: 'this', occurrenceStart: '2026-06-02T14:00:00Z' })
+      return event
+    }
+
+    it('reports when a series has overrides', () => {
+      const plain = createDaily9am()
+      expect(service.getEvent(plain.id)!.hasOverrides).toBe(false)
+      const event = seriesWithOverrides()
+      expect(service.getEvent(event.id)!.hasOverrides).toBe(true)
+    })
+
+    it('moving the series time resets overrides instead of duplicating them', () => {
+      const event = seriesWithOverrides()
+      service.update({
+        id: event.id,
+        scope: 'all',
+        occurrenceStart: '2026-06-01T14:00:00Z',
+        changes: { start: '2026-06-01T15:30:00Z', end: '2026-06-01T16:00:00Z' }
+      })
+      const occs = service.getOccurrences(JUN1_4)
+      // one per day, all moved, no stranded "Pancake day", Jun 2 back
+      expect(occs.map((o) => [o.title, o.start])).toEqual([
+        ['Breakfast', '2026-06-01T15:30:00Z'],
+        ['Breakfast', '2026-06-02T15:30:00Z'],
+        ['Breakfast', '2026-06-03T15:30:00Z'],
+        ['Breakfast', '2026-06-04T15:30:00Z']
+      ])
+      expect(service.getEvent(event.id)!.hasOverrides).toBe(false)
+    })
+
+    it('moving the series to another day also resets overrides', () => {
+      const event = seriesWithOverrides()
+      service.update({
+        id: event.id,
+        scope: 'all',
+        occurrenceStart: '2026-06-01T14:00:00Z',
+        changes: { start: '2026-06-02T14:00:00Z', end: '2026-06-02T14:30:00Z' }
+      })
+      expect(service.getOccurrences(JUN1_4).map((o) => o.title)).toEqual(['Breakfast', 'Breakfast', 'Breakfast'])
+    })
+
+    it('changing the pattern resets overrides', () => {
+      const event = seriesWithOverrides()
+      service.update({ id: event.id, scope: 'all', changes: { recurrence: { freq: 'daily', interval: 1 } } })
+      expect(service.getOccurrences(JUN1_4)).toHaveLength(4)
+      expect(service.getOccurrences(JUN1_4).some((o) => o.title === 'Pancake day')).toBe(false)
+    })
+
+    it('edits that do not move occurrences keep overrides', () => {
+      const event = seriesWithOverrides()
+      service.update({ id: event.id, scope: 'all', changes: { title: 'Family breakfast', location: 'Kitchen' } })
+      // a duration-only change (same start) keeps them too
+      service.update({
+        id: event.id,
+        scope: 'all',
+        occurrenceStart: '2026-06-01T14:00:00Z',
+        changes: { start: '2026-06-01T14:00:00Z', end: '2026-06-01T15:00:00Z' }
+      })
+      const occs = service.getOccurrences(JUN1_4)
+      expect(occs.map((o) => o.title)).toEqual(['Family breakfast', 'Pancake day', 'Family breakfast'])
+      expect(occs[0].end).toBe('2026-06-01T15:00:00Z')
+      expect(service.getEvent(event.id)!.hasOverrides).toBe(true)
+    })
+  })
+
   it("delete scope 'this' removes one occurrence", () => {
     const event = createDaily9am()
     service.remove({ id: event.id, scope: 'this', occurrenceStart: '2026-06-02T14:00:00Z' })

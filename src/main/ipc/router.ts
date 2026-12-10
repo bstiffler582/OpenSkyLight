@@ -4,6 +4,7 @@ import type { ZodType } from 'zod'
 import { ZodError } from 'zod'
 import type { IpcChannel, IpcContract, IpcResult } from '@shared/ipc/contract'
 import * as s from '@shared/ipc/schemas'
+import type { Weekday } from '@shared/types'
 import { AppError } from '../services/errors'
 import type { SettingsService } from '../services/settingsService'
 import type { PeopleService } from '../services/peopleService'
@@ -25,6 +26,7 @@ import type { Kiosk } from '../kiosk/kiosk'
 import { secretsStoredAsPlainText } from '../secretStorage'
 import type { Updater } from '../updater'
 import { quitWithPin } from '../quitGuard'
+import { isKioskMode, setKioskMode } from '../window'
 import type { RssService } from '../services/rssService'
 import type { CameraService } from '../services/cameraService'
 import type { BirdNetService } from '../services/birdnetService'
@@ -80,12 +82,14 @@ const PARENT_GATED: Set<IpcChannel> = new Set([
   'rewards:update',
   'rewards:delete',
   'rewards:grant',
+  'rewards:deny',
   'stars:adjust',
   'screensaver:pickFolder',
   'camera:add',
   'camera:remove',
   'companion:issueToken',
-  'companion:unpairAll'
+  'companion:unpairAll',
+  'kiosk:setMode'
 ])
 
 /** Channels that mutate data, mapped to the domain the renderer should refetch. */
@@ -118,7 +122,10 @@ const MUTATION_DOMAINS: Partial<Record<IpcChannel, MutationDomain>> = {
   'chores:delete': 'chores',
   'chores:complete': 'chores',
   'chores:uncomplete': 'chores',
-  'stars:adjust': 'chores'
+  'stars:adjust': 'chores',
+  'rewards:redeem': 'chores',
+  'rewards:grant': 'chores',
+  'rewards:deny': 'chores'
 }
 
 export function broadcast(channel: string, payload: unknown): void {
@@ -277,6 +284,7 @@ export function buildChannelTable(services: Services): ChannelTable {
   handle('rewards:redeem', s.redeemSchema, (req) => services.rewards.redeem(req.rewardId, req.personId))
   handle('rewards:redemptions', null, () => services.rewards.pendingRedemptions())
   handle('rewards:grant', s.grantSchema, (req) => services.rewards.grant(req.redemptionId))
+  handle('rewards:deny', s.grantSchema, (req) => services.rewards.deny(req.redemptionId))
 
   handle('lists:getAll', null, () => services.lists.getAll())
   handle('lists:create', s.listCreateSchema, (req) => services.lists.create(req))
@@ -287,8 +295,8 @@ export function buildChannelTable(services: Services): ChannelTable {
   handle('listItems:delete', s.idSchema, (req) => services.lists.removeItem(req.id))
   handle('listItems:clearChecked', s.listIdSchema, (req) => services.lists.clearChecked(req.listId))
 
-  handle('meals:getRange', s.mealsRangeSchema, (req) => services.meals.getRange(req.start, req.end))
-  handle('meals:set', s.mealSetSchema, (req) => services.meals.set(req.date, req.slot, req.text))
+  handle('meals:list', null, () => services.meals.list())
+  handle('meals:set', s.mealSetSchema, (req) => services.meals.set(req.weekday as Weekday, req.slot, req.text))
 
   handle('rss:getFeed', s.rssFeedSchema, (req) => services.rss.getFeed(req.feedId))
 
@@ -307,6 +315,8 @@ export function buildChannelTable(services: Services): ChannelTable {
   handle('screensaver:listPhotos', null, () => services.kiosk.listPhotos())
   handle('kiosk:previewScreensaver', null, () => services.kiosk.previewScreensaver())
   handle('kiosk:activity', null, () => services.kiosk.reportActivity())
+  handle('kiosk:getMode', null, () => ({ kiosk: isKioskMode() }))
+  handle('kiosk:setMode', s.kioskModeSchema, (req) => ({ kiosk: setKioskMode(req.kiosk) }))
 
   handle('companion:getStatus', null, () => services.companion.getStatus())
   handle('companion:issueToken', null, () => services.companion.issueToken())

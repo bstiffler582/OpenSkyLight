@@ -5,7 +5,7 @@ import type DatabaseType from 'better-sqlite3'
  * bundled main process (no migration folder to package). Append new entries only —
  * never edit an existing one once released.
  */
-const MIGRATIONS: string[] = [
+export const MIGRATIONS: string[] = [
   // 001 — initial schema
   `
   CREATE TABLE people (
@@ -193,6 +193,34 @@ const MIGRATIONS: string[] = [
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
+  `,
+  // 002 — meals become a recurring weekly plan keyed by weekday instead of date.
+  // Carry over existing entries, keeping the latest-dated one per (weekday, slot).
+  `
+  CREATE TABLE weekly_meals (
+    weekday INTEGER NOT NULL CHECK (weekday BETWEEN 0 AND 6),
+    slot TEXT NOT NULL,
+    text TEXT NOT NULL,
+    PRIMARY KEY (weekday, slot)
+  );
+
+  INSERT INTO weekly_meals (weekday, slot, text)
+  SELECT weekday, slot, text FROM (
+    SELECT
+      CAST(strftime('%w', date) AS INTEGER) AS weekday,
+      slot,
+      trim(free_text) AS text,
+      ROW_NUMBER() OVER (
+        PARTITION BY CAST(strftime('%w', date) AS INTEGER), slot
+        ORDER BY date DESC
+      ) AS rn
+    FROM meal_slots
+    WHERE free_text IS NOT NULL AND trim(free_text) <> ''
+  )
+  WHERE rn = 1;
+
+  DROP INDEX idx_meal_slots_date;
+  DROP TABLE meal_slots;
   `
 ]
 

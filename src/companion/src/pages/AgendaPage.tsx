@@ -1,13 +1,16 @@
+import { useState } from 'react'
 import { DateTime } from 'luxon'
 import type { OccurrenceDto } from '@shared/types'
 import { useOccurrences, usePeople } from '../api/hooks'
-import { Card, EmptyNote, PersonAvatar } from '../components/ui'
+import { Card, EmptyNote, GhostButton, PersonAvatar } from '../components/ui'
+import { EventEditor, type EditorTarget } from './EventEditor'
 
 export function AgendaPage() {
   const start = DateTime.now().startOf('day')
   const end = start.plus({ days: 7 }).endOf('day')
   const { data: occurrences = [], isPending } = useOccurrences(start.toISO()!, end.toISO()!)
   const { data: people = [] } = usePeople()
+  const [editing, setEditing] = useState<EditorTarget | null>(null)
 
   const byDay = new Map<string, OccurrenceDto[]>()
   for (const occ of occurrences) {
@@ -18,6 +21,7 @@ export function AgendaPage() {
 
   return (
     <div className="flex flex-col gap-4">
+      <GhostButton onClick={() => setEditing({ mode: 'create' })}>+ New event</GhostButton>
       {isPending && <EmptyNote>Loading…</EmptyNote>}
       {!isPending && days.length === 0 && <EmptyNote>Nothing on the calendar this week.</EmptyNote>}
       {days.map((day) => {
@@ -33,7 +37,12 @@ export function AgendaPage() {
               .get(day)!
               .sort((a, b) => a.start.localeCompare(b.start))
               .map((occ) => (
-                <div key={occ.key} className="flex items-center gap-3 border-b border-line/60 py-2 last:border-0">
+                <button
+                  type="button"
+                  key={occ.key}
+                  onClick={() => setEditing({ mode: 'edit', occurrence: occ })}
+                  className="pressable flex w-full items-center gap-3 border-b border-line/60 py-2 text-left last:border-0"
+                >
                   <span className="w-16 shrink-0 text-sm font-extrabold text-ink-faint">
                     {occ.allDay ? 'All day' : DateTime.fromISO(occ.start).toFormat('h:mma').toLowerCase()}
                   </span>
@@ -46,14 +55,13 @@ export function AgendaPage() {
                         <PersonAvatar key={p.id} name={p.name} color={p.color} size="sm" />
                       ))}
                   </span>
-                </div>
+                </button>
               ))}
           </Card>
         )
       })}
-      <p className="pb-2 text-center text-sm font-semibold text-ink-faint">
-        The agenda is read-only here — add and edit events on the display.
-      </p>
+      <p className="pb-2 text-center text-sm font-semibold text-ink-faint">Tap an event to edit it.</p>
+      {editing && <EventEditor target={editing} onClose={() => setEditing(null)} />}
     </div>
   )
 }

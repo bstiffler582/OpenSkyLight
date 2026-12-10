@@ -45,3 +45,21 @@ body {
 @utility animate-rise {
   animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
+
+/*
+ * Native date/time inputs (iOS Safari): drop the platform look so they honor the
+ * width they're given instead of their wide intrinsic size, keep a fixed height
+ * (an empty iOS date input otherwise collapses), and left-align the value.
+ */
+.osl-datetime {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  height: 2.75rem;
+  line-height: 2.75rem;
+}
+.osl-datetime::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}

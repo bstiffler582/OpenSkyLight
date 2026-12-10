@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { DateTime } from 'luxon'
-import { MEAL_SLOTS, type MealSlotDto, type MealSlotKind } from '@shared/types'
+import { MEAL_SLOTS, type MealSlotDto, type MealSlotKind, type Weekday } from '@shared/types'
 import { useMealMutations, useMeals } from '../../api/hooks'
 import { Dialog, BigButton, FieldLabel } from '../../components/ui'
 import { OskInput } from '../../components/Osk'
@@ -13,21 +13,29 @@ export const SLOT_META: Record<MealSlotKind, { letter: string; label: string; co
   snack: { letter: 'S', label: 'Snack', color: '#6E56CF' }
 }
 
-/** Meals for the days covered by a UTC instant range (as used by calendar views). */
-export function useMealsForRange(range: { start: string; end: string }) {
-  const startDate = DateTime.fromISO(range.start, { zone: 'utc' }).setZone(ZONE).toISODate()!
-  const endDate = DateTime.fromISO(range.end, { zone: 'utc' }).setZone(ZONE).minus({ milliseconds: 1 }).toISODate()!
-  const { data } = useMeals(startDate, endDate)
-  const byDay = new Map<string, MealSlotDto[]>()
-  for (const m of data ?? []) {
-    const arr = byDay.get(m.date) ?? []
-    arr.push(m)
-    byDay.set(m.date, arr)
-  }
-  for (const arr of byDay.values()) {
-    arr.sort((a, b) => MEAL_SLOTS.indexOf(a.slot) - MEAL_SLOTS.indexOf(b.slot))
-  }
-  return byDay
+/** Weekday (0 = Sunday … 6 = Saturday) of a YYYY-MM-DD date. */
+export function weekdayOf(date: string): Weekday {
+  return (DateTime.fromISO(date, { zone: ZONE }).weekday % 7) as Weekday
+}
+
+/**
+ * Meals repeat weekly, so a date's meals are its weekday's meals. Returns a lookup
+ * from YYYY-MM-DD to that weekday's meals, in slot order.
+ */
+export function useWeeklyMeals(): (date: string) => MealSlotDto[] {
+  const { data } = useMeals()
+  return useMemo(() => {
+    const byWeekday = new Map<Weekday, MealSlotDto[]>()
+    for (const m of data ?? []) {
+      const arr = byWeekday.get(m.weekday) ?? []
+      arr.push(m)
+      byWeekday.set(m.weekday, arr)
+    }
+    for (const arr of byWeekday.values()) {
+      arr.sort((a, b) => MEAL_SLOTS.indexOf(a.slot) - MEAL_SLOTS.indexOf(b.slot))
+    }
+    return (date: string) => byWeekday.get(weekdayOf(date)) ?? []
+  }, [data])
 }
 
 /** Compact per-day strip shown at the bottom of week columns / day view. */
@@ -94,19 +102,21 @@ export function MealsDialog({
       MEAL_SLOTS.map((slot) => [slot, meals.find((m) => m.slot === slot)?.text ?? ''])
     ) as Record<MealSlotKind, string>)
 
+  const weekday = weekdayOf(date)
   const save = (): void => {
     for (const slot of MEAL_SLOTS) {
       const original = meals.find((m) => m.slot === slot)?.text ?? ''
       if (current[slot].trim() !== original) {
-        mutations.set.mutate({ date, slot, text: current[slot].trim() || null })
+        mutations.set.mutate({ weekday, slot, text: current[slot].trim() || null })
       }
     }
     onClose()
   }
 
   return (
-    <Dialog open onClose={onClose} title={`Meals · ${DateTime.fromISO(date, { zone: ZONE }).toFormat('ccc, LLL d')}`}>
+    <Dialog open onClose={onClose} title={`Meals · Every ${DateTime.fromISO(date, { zone: ZONE }).toFormat('cccc')}`}>
       <div className="flex flex-col gap-3">
+        <p className="text-sm font-semibold text-ink-faint">These repeat every week until you change them.</p>
         {MEAL_SLOTS.map((slot) => (
           <div key={slot}>
             <FieldLabel>{SLOT_META[slot].label}</FieldLabel>

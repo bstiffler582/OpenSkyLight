@@ -18,6 +18,11 @@ const WHEEL_ZOOM_RATE = 0.004
 const PINCH_CLICK_GUARD_MS = 400
 /** Short events still get enough height to read and tap (px). */
 const MIN_EVENT_PX = 26
+/**
+ * Empty scroll room below midnight, so the last hours' labels can scroll up clear
+ * of the zoom buttons (which sit over the bottom of the hour gutter) (px).
+ */
+const ZOOM_CLEARANCE_PX = 112
 /** Scroll a little above VIEW_START so its hour label (centered on the line) isn't cut in half (px). */
 const LABEL_ROOM_PX = 12
 
@@ -327,6 +332,8 @@ export function TimeGrid({
             })}
           </div>
         </div>
+        {/* past midnight: the line closes the day; the space below lets 10pm–11pm clear the zoom buttons */}
+        <div aria-hidden className="ml-16 border-t border-line/70" style={{ height: ZOOM_CLEARANCE_PX }} />
       </div>
 
       {/* zoom: how many hours fit on screen (pinch and Ctrl+wheel do the same). The

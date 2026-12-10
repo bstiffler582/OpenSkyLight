@@ -97,6 +97,14 @@ export function useSettingsMutation() {
   )
 }
 
+export function useKioskMode() {
+  return useQuery({ queryKey: ['kioskMode'], queryFn: () => ipcInvoke('kiosk:getMode', undefined) })
+}
+
+export function useKioskModeMutation() {
+  return useInvalidatingMutation((kiosk: boolean) => ipcInvoke('kiosk:setMode', { kiosk }), [['kioskMode']])
+}
+
 export function useGoogleStatus() {
   return useQuery({ queryKey: ['googleStatus'], queryFn: () => ipcInvoke('google:getStatus', undefined) })
 }
@@ -233,6 +241,10 @@ export function useRewardMutations() {
     grant: useInvalidatingMutation(
       (input: { redemptionId: string }) => ipcInvoke('rewards:grant', input),
       [['redemptions']]
+    ),
+    deny: useInvalidatingMutation(
+      (input: { redemptionId: string }) => ipcInvoke('rewards:deny', input),
+      [['redemptions'], ['balances']]
     )
   }
 }
@@ -266,11 +278,11 @@ export function useListMutations() {
   }
 }
 
-export function useMeals(start: string, end: string) {
+/** The recurring weekly meal plan (every weekday's meals). */
+export function useMeals() {
   return useQuery({
-    queryKey: ['meals', start, end],
-    queryFn: () => ipcInvoke('meals:getRange', { start, end }),
-    placeholderData: (prev) => prev
+    queryKey: ['meals'],
+    queryFn: () => ipcInvoke('meals:list', undefined)
   })
 }
 
@@ -338,9 +350,10 @@ export function usePushInvalidation(): void {
       else if (domain) void queryClient.invalidateQueries({ queryKey: [domain] })
       if (domain === 'calendars') void queryClient.invalidateQueries({ queryKey: ['occurrences'] })
       if (domain === 'chores') {
-        // chore day views and star balances key off their own roots
+        // chore day views, star balances and reward requests key off their own roots
         void queryClient.invalidateQueries({ queryKey: ['choresDay'] })
         void queryClient.invalidateQueries({ queryKey: ['balances'] })
+        void queryClient.invalidateQueries({ queryKey: ['redemptions'] })
       }
     })
     const offStatus = window.osl.on('push:syncStatus', () => {

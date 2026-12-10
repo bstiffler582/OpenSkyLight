@@ -44,8 +44,8 @@ try {
     const c2 = (await chore('Take out trash', leo.id)).data
     await inv('chores:complete', { choreId: c1.id, date: day })
     await inv('chores:complete', { choreId: c2.id, date: day })
-    await inv('meals:set', { date: day, slot: 'dinner', text: 'Taco night' })
-    await inv('meals:set', { date: day, slot: 'breakfast', text: 'Pancakes' })
+    await inv('meals:set', { weekday: new Date().getDay(), slot: 'dinner', text: 'Taco night' })
+    await inv('meals:set', { weekday: new Date().getDay(), slot: 'breakfast', text: 'Pancakes' })
   })
   // seeding bypassed React Query, so reload to refetch everything
   await page.reload()

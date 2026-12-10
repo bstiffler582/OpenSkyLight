@@ -128,7 +128,7 @@ export const starLedger = sqliteTable('star_ledger', {
   id: text('id').primaryKey(),
   personId: text('person_id').notNull().references(() => people.id),
   delta: integer('delta').notNull(),
-  reason: text('reason', { enum: ['chore', 'redemption', 'manual_adjust'] }).notNull(),
+  reason: text('reason', { enum: ['chore', 'redemption', 'redemption_refund', 'manual_adjust'] }).notNull(),
   refId: text('ref_id'),
   createdAt: text('created_at').notNull()
 })
@@ -149,7 +149,7 @@ export const rewardRedemptions = sqliteTable('reward_redemptions', {
   personId: text('person_id').notNull().references(() => people.id),
   starsSpent: integer('stars_spent').notNull(),
   redeemedAt: text('redeemed_at').notNull(),
-  status: text('status', { enum: ['pending', 'granted'] }).notNull().default('pending')
+  status: text('status', { enum: ['pending', 'granted', 'denied'] }).notNull().default('pending')
 })
 
 export const lists = sqliteTable('lists', {
@@ -183,16 +183,16 @@ export const recipes = sqliteTable('recipes', {
   deletedAt: text('deleted_at')
 })
 
-export const mealSlots = sqliteTable(
-  'meal_slots',
+/** Recurring weekly meals: one row per (weekday, slot), repeated every week. */
+export const weeklyMeals = sqliteTable(
+  'weekly_meals',
   {
-    id: text('id').primaryKey(),
-    date: text('date').notNull(),
+    /** 0 = Sunday … 6 = Saturday */
+    weekday: integer('weekday').notNull(),
     slot: text('slot', { enum: ['breakfast', 'lunch', 'dinner', 'snack'] }).notNull(),
-    recipeId: text('recipe_id').references(() => recipes.id),
-    freeText: text('free_text')
+    text: text('text').notNull()
   },
-  (t) => [index('idx_meal_slots_date').on(t.date)]
+  (t) => [primaryKey({ columns: [t.weekday, t.slot] })]
 )
 
 export const settings = sqliteTable('settings', {

@@ -9,7 +9,7 @@ import { inAllDayBand, layoutRow } from '@shared/calendarLayout'
 import { TimeGrid, TIME_GUTTER_CLASS } from './TimeGrid'
 import { useCalendarData, useViewRange } from './useCalendarData'
 import { PlusIcon } from '../../components/icons'
-import { MealsDialog, MealStrip, useMealsForRange } from '../meals/Meals'
+import { MealsDialog, MealStrip, useWeeklyMeals } from '../meals/Meals'
 
 export function WeekView() {
   const range = useViewRange()
@@ -20,7 +20,7 @@ export function WeekView() {
   const timeFormat = settings?.timeFormat ?? '12h'
   const days = eachDay(range, ZONE)
   const keys = days.map((d) => d.toISODate()!)
-  const mealsByDay = useMealsForRange(range)
+  const mealsFor = useWeeklyMeals()
   const [mealDate, setMealDate] = useState<string | null>(null)
   // all-day (and day-or-longer) events are bars across the top; the rest go on the time grid
   const bars = layoutRow(keys, occurrences.filter(inAllDayBand), ZONE)
@@ -95,10 +95,10 @@ export function WeekView() {
 
       <div className={`grid grid-cols-7 gap-x-1.5 ${TIME_GUTTER_CLASS} pt-2`}>
         {keys.map((key) => (
-          <MealStrip key={key} date={key} meals={mealsByDay.get(key) ?? []} onOpen={setMealDate} />
+          <MealStrip key={key} date={key} meals={mealsFor(key)} onOpen={setMealDate} />
         ))}
       </div>
-      <MealsDialog date={mealDate} meals={mealDate ? (mealsByDay.get(mealDate) ?? []) : []} onClose={() => setMealDate(null)} />
+      <MealsDialog date={mealDate} meals={mealDate ? mealsFor(mealDate) : []} onClose={() => setMealDate(null)} />
     </div>
   )
 }

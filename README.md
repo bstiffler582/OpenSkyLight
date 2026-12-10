@@ -53,7 +53,9 @@ Agenda view:
   ago") with a **Today** button to jump back, and the date between the header
   arrows turns orange.
 - The day's meals sit in a strip along the bottom, side by side, wrapping only
-  when they run out of room. Tap the strip to edit them.
+  when they run out of room. Tap the strip to edit them. Meals are a weekly
+  plan: they're set per weekday (e.g. every Friday is pizza) and repeat each
+  week until you change them.
 
 ![Day view with a column per family member](docs/screenshots/fork-day.png)
 

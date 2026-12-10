@@ -51,8 +51,21 @@ try {
   await page.waitForSelector('text=Settings', { timeout: 5000 })
   await page.waitForSelector('text=Family', { timeout: 5000 })
 
-  console.log('PIN E2E PASS: lock set, wrong PIN rejected, correct PIN unlocks')
+  // 5. with a PIN set, quitting goes through the quit guard: quit with the PIN
+  const closed = app.waitForEvent('close')
+  const quit = await page.evaluate(() => window.osl.invoke('app:quit', { pin: '2468' }))
+  if (!quit.ok || !quit.data.valid) throw new Error(`app:quit with PIN failed: ${JSON.stringify(quit)}`)
+  await Promise.race([closed, new Promise((_, rej) => setTimeout(() => rej(new Error('app did not quit with PIN')), 10000))])
+
+  console.log('PIN E2E PASS: lock set, wrong PIN rejected, correct PIN unlocks, PIN quits')
 } finally {
-  await app.close()
+  // the quit guard blocks a plain close() while a PIN is set; kill instead so a
+  // failed run never hangs on the "enter PIN to exit" prompt
+  // (app.process() throws once the app has already quit)
+  try {
+    const proc = app.process()
+    if (proc.exitCode === null && proc.signalCode === null) proc.kill()
+  } catch {}
+  await app.close().catch(() => {})
   rmSync(userData, { recursive: true, force: true })
 }

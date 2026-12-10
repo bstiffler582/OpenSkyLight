@@ -111,6 +111,15 @@ function EditorSheet({ editor, onClose }: { editor: Exclude<EditorState, { mode:
   const isRecurringSeries = occ?.isRecurring ?? false
   const recurrenceChanged = JSON.stringify(state.recurrence) !== JSON.stringify(initial?.recurrence ?? null)
   const valid = state.title.trim().length > 0 && (state.allDay || state.endMin > state.startMin)
+  // An 'all events' save that moves the occurrences resets individually changed or
+  // deleted ones (see eventService.applyToMaster), so the scope dialog warns first.
+  const movesSeries =
+    !!initial &&
+    (recurrenceChanged ||
+      state.allDay !== initial.allDay ||
+      state.date !== initial.date ||
+      (!state.allDay && state.startMin !== initial.startMin))
+  const seriesHasOverrides = !!occ && (occ.eventId !== occ.masterId || (detail?.hasOverrides ?? false))
 
   const buildChanges = (): EventPatch => {
     const changes: EventPatch = {}
@@ -405,6 +414,7 @@ function EditorSheet({ editor, onClose }: { editor: Exclude<EditorState, { mode:
         open={scopeAsk !== null}
         intent={scopeAsk ?? 'save'}
         hideThis={scopeAsk === 'save' && recurrenceChanged}
+        resetWarning={scopeAsk === 'save' && movesSeries && seriesHasOverrides}
         onClose={() => setScopeAsk(null)}
         onPick={(scope) => {
           setScopeAsk(null)
@@ -431,12 +441,15 @@ function ScopeDialog({
   open,
   intent,
   hideThis,
+  resetWarning,
   onClose,
   onPick
 }: {
   open: boolean
   intent: 'save' | 'delete'
   hideThis?: boolean
+  /** saving to the whole series will reset individually changed/deleted occurrences */
+  resetWarning?: boolean
   onClose: () => void
   onPick: (scope: EditScope) => void
 }) {
@@ -455,6 +468,11 @@ function ScopeDialog({
         <BigButton variant={intent === 'delete' ? 'danger' : 'primary'} onClick={() => onPick('all')}>
           All events in the series
         </BigButton>
+        {resetWarning && (
+          <p className="text-sm font-semibold text-ink-soft">
+            All events will follow the new schedule, which undoes any you changed or deleted one at a time.
+          </p>
+        )}
       </div>
     </Dialog>
   )

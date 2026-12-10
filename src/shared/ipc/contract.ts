@@ -16,6 +16,7 @@ import type {
   ListKind,
   MealSlotDto,
   MealSlotKind,
+  Weekday,
   OccurrenceDto,
   PersonCreateInput,
   PersonDto,
@@ -112,8 +113,8 @@ export type IpcContract = {
   'listItems:delete': { req: { id: string }; res: void }
   'listItems:clearChecked': { req: { listId: string }; res: void }
 
-  'meals:getRange': { req: { start: string; end: string }; res: MealSlotDto[] }
-  'meals:set': { req: { date: string; slot: MealSlotKind; text: string | null }; res: void }
+  'meals:list': { req: void; res: MealSlotDto[] }
+  'meals:set': { req: { weekday: Weekday; slot: MealSlotKind; text: string | null }; res: void }
 
   'rewards:list': { req: void; res: RewardDto[] }
   'rewards:create': { req: { title: string; costStars: number }; res: RewardDto }
@@ -122,6 +123,8 @@ export type IpcContract = {
   'rewards:redeem': { req: { rewardId: string; personId: string }; res: RedemptionDto }
   'rewards:redemptions': { req: void; res: RedemptionDto[] }
   'rewards:grant': { req: { redemptionId: string }; res: void }
+  /** Turn a pending request down and give the stars back. */
+  'rewards:deny': { req: { redemptionId: string }; res: void }
 
   'camera:list': { req: void; res: { id: string; name: string; needsUrl?: boolean }[] }
   'camera:add': { req: { name: string; url: string }; res: { id: string; name: string } }
@@ -179,6 +182,10 @@ export type IpcContract = {
   'kiosk:previewScreensaver': { req: void; res: void }
   /** Renderer-reported user activity (throttled); drives idle detection on Linux. */
   'kiosk:activity': { req: void; res: void }
+  /** Whether the window is in kiosk (locked fullscreen) mode right now. */
+  'kiosk:getMode': { req: void; res: { kiosk: boolean } }
+  /** Switch kiosk/windowed at runtime (parent-gated; not persisted across launches). */
+  'kiosk:setMode': { req: { kiosk: boolean }; res: { kiosk: boolean } }
 
   'companion:getStatus': {
     req: void
