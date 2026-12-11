@@ -5,9 +5,12 @@ import { useOccurrences, usePeople } from '../api/hooks'
 import { Card, EmptyNote, GhostButton, PersonAvatar } from '../components/ui'
 import { EventEditor, type EditorTarget } from './EventEditor'
 
+/** Days shown, starting today */
+const AGENDA_DAYS = 14
+
 export function AgendaPage() {
   const start = DateTime.now().startOf('day')
-  const end = start.plus({ days: 7 }).endOf('day')
+  const end = start.plus({ days: AGENDA_DAYS })
   const { data: occurrences = [], isPending } = useOccurrences(start.toISO()!, end.toISO()!)
   const { data: people = [] } = usePeople()
   const [editing, setEditing] = useState<EditorTarget | null>(null)
@@ -23,7 +26,7 @@ export function AgendaPage() {
     <div className="flex flex-col gap-4">
       <GhostButton onClick={() => setEditing({ mode: 'create' })}>+ New event</GhostButton>
       {isPending && <EmptyNote>Loading…</EmptyNote>}
-      {!isPending && days.length === 0 && <EmptyNote>Nothing on the calendar this week.</EmptyNote>}
+      {!isPending && days.length === 0 && <EmptyNote>Nothing on the calendar in the next two weeks.</EmptyNote>}
       {days.map((day) => {
         const d = DateTime.fromISO(day)
         const isToday = day === start.toISODate()
