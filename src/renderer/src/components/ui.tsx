@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { XIcon } from './icons'
 import { useOsk } from './Osk'
 
@@ -114,11 +114,6 @@ export function Sheet({
 }) {
   // when the on-screen keyboard is up, pad the sheet so bottom controls stay reachable
   const oskOpen = useOsk((s) => s.target !== null)
-  // the keyboard must never outlive the sheet that hosts its input
-  useEffect(() => {
-    if (!open) useOsk.getState().close()
-    return () => useOsk.getState().close()
-  }, [open])
   if (!open) return null
   return (
     <div className="fixed inset-0 z-40">
@@ -158,11 +153,6 @@ export function Dialog({
 }) {
   // shift above the on-screen keyboard while an input inside is focused
   const oskOpen = useOsk((s) => s.target !== null)
-  // the keyboard must never outlive the dialog that hosts its input
-  useEffect(() => {
-    if (!open) useOsk.getState().close()
-    return () => useOsk.getState().close()
-  }, [open])
   if (!open) return null
   return (
     <div className={`fixed inset-0 z-50 flex justify-center p-6 ${oskOpen ? 'items-start pt-4' : 'items-center'}`}>

@@ -32,6 +32,8 @@ export function createMainWindow(): BrowserWindow {
     return { action: 'deny' }
   })
 
+  if (process.argv.includes('--touch')) emulateTouch(win)
+
   if (isDev) {
     void win.loadURL(process.env['ELECTRON_RENDERER_URL']!)
   } else {
@@ -68,4 +70,25 @@ export function setKioskMode(kiosk: boolean): boolean {
   }
   win.focus()
   return win.isKiosk()
+}
+
+/**
+ * --touch: DevTools-style touch emulation for trying the kiosk without a
+ * touchscreen. The mouse sends touch events (taps, swipes, long-press, no hover)
+ * and the pointer is hidden. Same protocol commands as DevTools' device toolbar.
+ */
+function emulateTouch(win: BrowserWindow): void {
+  const dbg = win.webContents.debugger
+  const apply = async (): Promise<void> => {
+    try {
+      if (!dbg.isAttached()) dbg.attach('1.3')
+      await dbg.sendCommand('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+      await dbg.sendCommand('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' })
+      await win.webContents.insertCSS('*, *::before, *::after { cursor: none !important; }')
+    } catch (err) {
+      console.error('[touch] emulation failed:', err)
+    }
+  }
+  // after every load (reloads, dev hot restarts)
+  win.webContents.on('dom-ready', () => void apply())
 }

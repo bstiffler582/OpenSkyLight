@@ -48,9 +48,22 @@ export function OskInput({
   valRef.current = value
   cbRef.current = onChange
   const { open, bump, target } = useOsk()
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  // The keyboard must not outlive its input (e.g. the dialog holding it closed).
+  // Removing a focused input fires no blur, so close here — but only if the
+  // input really left the page: React StrictMode's simulated unmount in dev
+  // keeps it, and must not close the keyboard an autoFocus just opened.
+  useEffect(() => {
+    const el = inputRef.current
+    return () => {
+      if (!el?.isConnected) useOsk.getState().closeIf(id)
+    }
+  }, [id])
 
   return (
     <input
+      ref={inputRef}
       type="text"
       value={value}
       placeholder={placeholder}
@@ -97,6 +110,11 @@ const DISPLAY = {
   '{abc}': 'ABC'
 }
 
+function isKeyboardOrInput(node: EventTarget | null): boolean {
+  const el = node as HTMLElement | null
+  return !!(el?.closest?.('.osl-osk-tray') || el?.tagName === 'INPUT')
+}
+
 /** Bottom-anchored on-screen keyboard, shown whenever an OskInput has focus. */
 export function OskTray() {
   const { target, close, echo } = useOsk()
@@ -105,17 +123,29 @@ export function OskTray() {
 
   useEffect(() => {
     if (target) keyboardRef.current?.setInput(target.get())
-    setLayout('default')
+    // an empty field starts with shift on, so the first letter is a capital
+    // (shift releases itself after one key); a field with text starts lowercase
+    setLayout(target && target.get() === '' ? 'shift' : 'default')
   }, [target?.id, echo, target])
 
   // Any tap that is neither on the keyboard nor on a text input dismisses the
   // tray. Listen to `click` (not pointerdown): closing earlier would reflow the
   // dialog mid-gesture and the tap would land on the moved layout.
+  // Judge the tap by where it STARTED: focusing an input opens the tray, which
+  // shifts the dialog/sheet up, so the release (and the click's target) can end
+  // up off the input that was tapped.
+  const pressedInside = useRef(false)
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent): void => {
+      pressedInside.current = isKeyboardOrInput(e.target)
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => document.removeEventListener('pointerdown', onPointerDown, true)
+  }, [])
   useEffect(() => {
     if (!target) return
     const onClick = (e: MouseEvent): void => {
-      const el = e.target as HTMLElement | null
-      if (el?.closest('.osl-osk-tray') || el?.tagName === 'INPUT') return
+      if (pressedInside.current || isKeyboardOrInput(e.target)) return
       close()
     }
     document.addEventListener('click', onClick, true)
@@ -140,6 +170,8 @@ export function OskTray() {
             if (button === '{shift}') setLayout((l) => (l === 'shift' ? 'default' : 'shift'))
             else if (button === '{numbers}') setLayout('numbers')
             else if (button === '{abc}') setLayout('default')
+            // the next word starts with a capital too (shift releases after one key)
+            else if (button === '{space}') setLayout('shift')
             else if (button === '{done}') {
               ;(document.activeElement as HTMLElement | null)?.blur()
               close()

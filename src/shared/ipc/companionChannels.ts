@@ -36,5 +36,6 @@ export const COMPANION_CHANNELS: ReadonlySet<IpcChannel> = new Set<IpcChannel>([
   'events:update',
   'events:delete',
   'calendars:list',
-  'people:list'
+  'people:list',
+  'settings:calendarPrefs'
 ])

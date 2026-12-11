@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DateTime } from 'luxon'
-import { Dialog, FieldLabel } from './ui'
+import { BigButton, Dialog, FieldLabel } from './ui'
 import { ChevronLeftIcon, ChevronRightIcon } from './icons'
 import { ZONE } from '../stores/uiStore'
 
@@ -125,6 +125,8 @@ function minutesLabel(minutes: number, timeFormat: '12h' | '24h'): string {
   return timeFormat === '24h' ? d.toFormat('HH:mm') : d.toFormat('h:mma').toLowerCase()
 }
 
+const MINUTE_STEP = 5
+
 export function TimeField({
   label,
   minutes,
@@ -137,26 +139,118 @@ export function TimeField({
   onChange: (minutes: number) => void
   timeFormat: '12h' | '24h'
 }) {
-  const options: number[] = []
-  for (let m = 0; m < 24 * 60; m += 15) options.push(m)
-  if (!options.includes(minutes)) {
-    options.push(minutes)
-    options.sort((a, b) => a - b)
-  }
+  const [open, setOpen] = useState(false)
+  const hour = Math.floor(minutes / 60)
+  const minute = minutes % 60
+  const pm = hour >= 12
+  const set = (h: number, m: number): void => onChange(h * 60 + m)
+
+  const minuteOptions: number[] = []
+  for (let m = 0; m < 60; m += MINUTE_STEP) minuteOptions.push(m)
+  // keep an off-step time (e.g. from a synced calendar) selectable
+  if (!minuteOptions.includes(minute)) minuteOptions.push(minute)
+  minuteOptions.sort((a, b) => a - b)
+
   return (
     <div>
       <FieldLabel>{label}</FieldLabel>
-      <select
-        value={minutes}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="min-h-14 w-full appearance-none rounded-2xl border-2 border-line bg-card px-4 text-xl font-semibold focus:border-ember focus:outline-none"
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="pressable min-h-14 w-full rounded-2xl border-2 border-line bg-card px-4 text-left text-xl font-semibold hover:border-ember-soft"
       >
-        {options.map((m) => (
-          <option key={m} value={m}>
-            {minutesLabel(m, timeFormat)}
-          </option>
-        ))}
-      </select>
+        {minutesLabel(minutes, timeFormat)}
+      </button>
+      <Dialog open={open} onClose={() => setOpen(false)} title={label}>
+        <div className="flex gap-2">
+          {timeFormat === '12h' ? (
+            <TimeColumn
+              label="Hour"
+              options={[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}
+              selected={hour % 12 === 0 ? 12 : hour % 12}
+              format={String}
+              onSelect={(h12) => set((h12 % 12) + (pm ? 12 : 0), minute)}
+            />
+          ) : (
+            <TimeColumn
+              label="Hour"
+              options={Array.from({ length: 24 }, (_, i) => i)}
+              selected={hour}
+              format={(h) => String(h).padStart(2, '0')}
+              onSelect={(h) => set(h, minute)}
+            />
+          )}
+          <TimeColumn
+            label="Minute"
+            options={minuteOptions}
+            selected={minute}
+            format={(m) => String(m).padStart(2, '0')}
+            onSelect={(m) => set(hour, m)}
+          />
+          {timeFormat === '12h' && (
+            <TimeColumn
+              label="AM or PM"
+              options={[0, 1]}
+              selected={pm ? 1 : 0}
+              format={(v) => (v ? 'PM' : 'AM')}
+              onSelect={(v) => set((hour % 12) + (v ? 12 : 0), minute)}
+            />
+          )}
+        </div>
+        <div className="mt-4 flex items-center gap-3">
+          <span className="flex-1 text-2xl font-semibold">{minutesLabel(minutes, timeFormat)}</span>
+          <BigButton onClick={() => setOpen(false)}>Done</BigButton>
+        </div>
+      </Dialog>
+    </div>
+  )
+}
+
+/** One scrolling column of the time picker; the selected entry starts centered. */
+function TimeColumn({
+  label,
+  options,
+  selected,
+  format,
+  onSelect
+}: {
+  label: string
+  options: number[]
+  selected: number
+  format: (v: number) => string
+  onSelect: (v: number) => void
+}) {
+  const listRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const list = listRef.current
+    const item = list?.querySelector<HTMLElement>('[aria-selected="true"]')
+    if (list && item) list.scrollTop = item.offsetTop - (list.clientHeight - item.clientHeight) / 2
+    // only on open: re-centering after each tap would move the list under the finger
+  }, [])
+  return (
+    <div
+      ref={listRef}
+      role="listbox"
+      aria-label={label}
+      className="relative h-72 flex-1 overflow-y-auto overscroll-contain rounded-2xl bg-paper-deep/50 p-1.5"
+    >
+      {options.map((v) => {
+        const on = v === selected
+        return (
+          <button
+            key={v}
+            type="button"
+            role="option"
+            aria-selected={on}
+            onClick={() => onSelect(v)}
+            className={`pressable mb-1 flex h-12 w-full items-center justify-center rounded-xl text-xl font-semibold last:mb-0 ${
+              on ? 'bg-ember text-white' : 'hover:bg-paper-deep'
+            }`}
+          >
+            {format(v)}
+          </button>
+        )
+      })}
     </div>
   )
 }

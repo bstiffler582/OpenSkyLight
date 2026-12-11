@@ -1,6 +1,7 @@
 // Captures the README screenshots for this fork: every view (Home, Day — today
-// and another day — Week, Month, Agenda, Chores, Lists) and manual stars in
-// Settings.
+// and another day — Week, Month, Agenda, Chores, Lists), manual stars and a
+// family member's birthday in Settings, the time picker, and the companion
+// app's Agenda at phone size.
 // Seeds a family through the real IPC layer. Output: docs/screenshots/fork-*.png
 import { launchApp, newUserData, cleanupUserData } from './e2e-lib.mjs'
 import { mkdirSync } from 'node:fs'
@@ -32,8 +33,16 @@ try {
       return d.toISOString()
     }
 
-    const emma = await inv('people:create', { name: 'Emma', color: '#46A758', role: 'child' })
-    const leo = await inv('people:create', { name: 'Leo', color: '#0091FF', role: 'child' })
+    // birthdays a few days out, so they show in the Week, Month and Agenda shots
+    const monthDay = (off) => {
+      const d = new Date()
+      d.setDate(d.getDate() + off)
+      return d.toLocaleDateString('en-CA').slice(5) // MM-DD
+    }
+    const emma = await inv('people:create', { name: 'Emma', color: '#46A758', role: 'child', birthday: `--${monthDay(9)}` })
+    const leo = await inv('people:create', {
+      name: 'Leo', color: '#0091FF', role: 'child', birthday: `${new Date().getFullYear() - 7}-${monthDay(3)}`
+    })
     const sam = await inv('people:create', { name: 'Sam', color: '#E5484D', role: 'parent' })
     const alex = await inv('people:create', { name: 'Alex', color: '#8E4EC6', role: 'parent' })
     const all = [emma.id, leo.id, sam.id, alex.id]
@@ -179,6 +188,51 @@ try {
   await page.locator('.animate-sheet-up').getByRole('button', { name: 'Stars', exact: true }).click()
   await page.waitForTimeout(800)
   await shot('fork-stars.png')
+
+  // a family member's birthday
+  await page.locator('.animate-sheet-up').getByRole('button', { name: 'Family', exact: true }).click()
+  await page.waitForTimeout(500)
+  await page.locator('.animate-sheet-up').getByText('Leo', { exact: true }).click()
+  await page.waitForTimeout(800)
+  await shot('fork-family.png')
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByLabel('Close').first().click()
+  await page.waitForTimeout(500)
+
+  // the time picker: hour, minute and am/pm columns
+  await go('Week')
+  await page.getByLabel('Add event').click()
+  await page.waitForTimeout(800)
+  await page.getByText('New event', { exact: true }).click() // tap off the title to put the keyboard away
+  await page.waitForTimeout(400)
+  await page.getByText('Starts', { exact: true }).locator('xpath=following-sibling::button[1]').click()
+  await page.waitForTimeout(800)
+  await shot('fork-time-picker.png')
+  await page.getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await page.waitForTimeout(400)
+
+  // the companion app's Agenda, in a phone-sized window
+  const port = 8431
+  const token = await page.evaluate(async (port) => {
+    const inv = async (ch, p) => {
+      const res = await window.osl.invoke(ch, p)
+      if (!res.ok) throw new Error(`${ch}: ${res.error?.message}`)
+      return res.data
+    }
+    await inv('settings:set', { patch: { companion: { enabled: true, port } } })
+    await new Promise((r) => setTimeout(r, 500))
+    return (await inv('companion:issueToken', undefined)).url.split('#t=')[1]
+  }, port)
+  const phoneOpened = app.waitForEvent('window', { timeout: 10000 })
+  await app.evaluate(({ BrowserWindow }, { port, token }) => {
+    const win = new BrowserWindow({ width: 390, height: 760, show: true })
+    void win.loadURL(`http://127.0.0.1:${port}/#t=${token}`)
+  }, { port, token })
+  const phone = await phoneOpened
+  await phone.waitForSelector('text=Today', { timeout: 10000 })
+  await phone.waitForTimeout(1200)
+  await phone.screenshot({ path: join(outDir, 'fork-companion-agenda.png') })
 
   console.log('Fork screenshots written to', outDir)
 } finally {

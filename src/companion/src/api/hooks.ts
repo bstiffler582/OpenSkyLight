@@ -42,12 +42,17 @@ export function useBalances() {
   return useQuery({ queryKey: ['balances'], queryFn: () => rpc('stars:balances', undefined), ...LIVE })
 }
 
-export function useOccurrences(start: string, end: string) {
+export function useOccurrences(start: string, end: string, enabled = true) {
   return useQuery({
     queryKey: ['occurrences', start, end],
+    enabled,
     queryFn: () => rpc('events:getOccurrences', { start, end }),
     ...LIVE
   })
+}
+
+export function useCalendarPrefs() {
+  return useQuery({ queryKey: ['calendarPrefs'], queryFn: () => rpc('settings:calendarPrefs', undefined), ...LIVE })
 }
 
 export function useCalendars() {

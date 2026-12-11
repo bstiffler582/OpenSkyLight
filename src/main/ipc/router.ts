@@ -204,6 +204,7 @@ export function buildChannelTable(services: Services): ChannelTable {
     const all = services.settings.getAll()
     return { ...all, launchOnStartup: services.kiosk.getLaunchOnStartup(all.launchOnStartup) }
   })
+  handle('settings:calendarPrefs', null, () => ({ weekStartsOn: services.settings.getAll().weekStartsOn }))
   handle('settings:set', s.settingsPatchSchema, (req) => {
     const result = services.settings.set(req.patch)
     if (req.patch.launchOnStartup !== undefined) services.kiosk.setLaunchOnStartup(req.patch.launchOnStartup)

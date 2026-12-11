@@ -42,6 +42,8 @@ export type IpcContract = {
   'app:quit': { req: { pin: string }; res: { valid: boolean } }
 
   'settings:getAll': { req: void; res: AppSettings }
+  /** The few display settings the companion app needs (it can't read the rest). */
+  'settings:calendarPrefs': { req: void; res: { weekStartsOn: 0 | 1 } }
   'settings:set': { req: { patch: Partial<AppSettings> }; res: AppSettings }
 
   'people:list': { req: void; res: PersonDto[] }
