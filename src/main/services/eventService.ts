@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, lt } from 'drizzle-orm'
 import type { AppDb } from '../db/client'
-import { calendars, eventPeople, events } from '../db/schema'
+import { calendars, eventPeople, events, people } from '../db/schema'
 import { uuidv7 } from '@shared/uuid'
 import { fromIso, isoUtc } from '@shared/dates'
 import { buildRRuleString, parseRRuleString, withUntilInstant, withoutEndCap } from '@shared/recurrence/build'
@@ -18,6 +18,7 @@ import type {
   EventUpdateInput,
   OccurrenceDto
 } from '@shared/types'
+import { birthdayOccurrences } from '@shared/birthdays'
 import { invalid, notFound } from './errors'
 import { DateTime } from 'luxon'
 
@@ -57,6 +58,10 @@ function asExceptionLike(row: EventRow): ExceptionLike {
     endAt: row.endAt,
     status: row.status
   }
+}
+
+function sortOccurrences(out: OccurrenceDto[]): OccurrenceDto[] {
+  return out.sort((a, b) => (a.start === b.start ? a.title.localeCompare(b.title) : a.start < b.start ? -1 : 1))
 }
 
 export function createEventService(db: AppDb) {
@@ -181,7 +186,17 @@ export function createEventService(db: AppDb) {
       .from(calendars)
       .where(and(isNull(calendars.deletedAt), eq(calendars.visible, true)))
       .all()
-    if (cals.length === 0) return []
+    const out: OccurrenceDto[] = birthdayOccurrences(
+      db
+        .select({ id: people.id, name: people.name, birthday: people.birthday })
+        .from(people)
+        .where(isNull(people.deletedAt))
+        .all(),
+      windowStart,
+      windowEnd,
+      DateTime.local().zoneName
+    )
+    if (cals.length === 0) return sortOccurrences(out)
     const calIds = cals.map((c) => c.id)
     const readOnlyByCal = new Map(cals.map((c) => [c.id, c.readOnly]))
 
@@ -221,7 +236,6 @@ export function createEventService(db: AppDb) {
     for (const r of [...masters, ...exceptionRows]) rowById.set(r.id, r)
     const peopleMap = peopleFor([...rowById.keys()])
 
-    const out: OccurrenceDto[] = []
     for (const master of masters) {
       const exceptions = (exceptionsByMaster.get(master.id) ?? []).map(asExceptionLike)
       const expanded = expandOccurrences(asMasterLike(master), exceptions, windowStart, windowEnd)
@@ -246,8 +260,7 @@ export function createEventService(db: AppDb) {
         })
       }
     }
-    out.sort((a, b) => (a.start === b.start ? a.title.localeCompare(b.title) : a.start < b.start ? -1 : 1))
-    return out
+    return sortOccurrences(out)
   }
 
   function normalizeCreateTimes(input: EventCreateInput): { startAt: string; endAt: string } {

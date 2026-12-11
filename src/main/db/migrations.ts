@@ -221,6 +221,10 @@ export const MIGRATIONS: string[] = [
 
   DROP INDEX idx_meal_slots_date;
   DROP TABLE meal_slots;
+  `,
+  // 003 — optional birthday per person (YYYY-MM-DD, or --MM-DD without a year)
+  `
+  ALTER TABLE people ADD COLUMN birthday TEXT;
   `
 ]
 

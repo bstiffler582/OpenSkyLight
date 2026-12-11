@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { DateTime } from 'luxon'
 import type { CalendarDto, ChoreDto, PersonDto, PersonRole, RecurrenceInput, RewardDto } from '@shared/types'
 import { PERSON_COLORS } from '@shared/types'
 import { describeRecurrence } from '@shared/recurrence/build'
@@ -32,7 +33,7 @@ import {
   useSyncStatus
 } from '../../api/hooks'
 import { PinDialog } from '../../components/PinDialog'
-import { TimeField } from '../../components/DateTimePickers'
+import { BirthdayField, TimeField, type BirthdayParts } from '../../components/DateTimePickers'
 import { ipcInvoke } from '../../api/client'
 import { useUi } from '../../stores/uiStore'
 import { BigButton, Dialog, FieldLabel, SegmentedControl, Sheet, Toggle } from '../../components/ui'
@@ -40,6 +41,7 @@ import { OskInput } from '../../components/Osk'
 import { PlusIcon } from '../../components/icons'
 import { textOn } from '../../lib/format'
 import { PersonAvatar } from '../../components/PersonAvatar'
+import { formatBirthdayValue, parseBirthday } from '@shared/birthdays'
 import QRCode from 'qrcode'
 
 type Tab = 'family' | 'calendars' | 'stars' | 'general'
@@ -153,6 +155,15 @@ function ColorGrid({ value, onChange }: { value: string; onChange: (color: strin
   )
 }
 
+const NO_BIRTHDAY: BirthdayParts = { month: 0, day: 0, year: 0 }
+
+function birthdayLabel(value: string | null): string | null {
+  const b = parseBirthday(value)
+  if (!b) return null
+  const d = DateTime.fromObject({ year: b.year ?? 2000, month: b.month, day: b.day })
+  return d.toFormat(b.year ? 'LLL d, yyyy' : 'LLL d')
+}
+
 function FamilyTab() {
   const { data: people = [] } = usePeople()
   const mutations = usePeopleMutations()
@@ -163,6 +174,9 @@ function FamilyTab() {
   // the picture: avatar undefined = leave as is, null = remove, string = newly picked (staged) file
   const [photo, setPhoto] = useState<{ avatar?: string | null; url: string | null }>({ url: null })
   const [photoError, setPhotoError] = useState<string | null>(null)
+  const [birthday, setBirthday] = useState<BirthdayParts>(NO_BIRTHDAY)
+  // a month without a day (or the reverse) can't be saved
+  const birthdayIncomplete = !birthday.month !== !birthday.day
 
   const openEditor = (p: PersonDto | 'new'): void => {
     setEditing(p)
@@ -172,11 +186,14 @@ function FamilyTab() {
       setColor(PERSON_COLORS[people.length % PERSON_COLORS.length])
       setRole('child')
       setPhoto({ url: null })
+      setBirthday(NO_BIRTHDAY)
     } else {
       setName(p.name)
       setColor(p.color)
       setRole(p.role)
       setPhoto({ url: p.avatarUrl })
+      const b = parseBirthday(p.birthday)
+      setBirthday(b ? { month: b.month, day: b.day, year: b.year ?? 0 } : NO_BIRTHDAY)
     }
   }
 
@@ -191,8 +208,17 @@ function FamilyTab() {
   }
 
   const save = (): void => {
-    if (!name.trim()) return
-    const fields = { name: name.trim(), color, role, ...(photo.avatar !== undefined && { avatar: photo.avatar }) }
+    if (!name.trim() || birthdayIncomplete) return
+    const fields = {
+      name: name.trim(),
+      color,
+      role,
+      birthday:
+        birthday.month && birthday.day
+          ? formatBirthdayValue({ year: birthday.year || null, month: birthday.month, day: birthday.day })
+          : null,
+      ...(photo.avatar !== undefined && { avatar: photo.avatar })
+    }
     if (editing === 'new') mutations.create.mutate(fields)
     else if (editing) mutations.update.mutate({ id: editing.id, ...fields })
     setEditing(null)
@@ -210,7 +236,10 @@ function FamilyTab() {
           <PersonAvatar person={p} className="h-14 w-14 text-lg" />
           <span className="flex-1">
             <span className="block text-xl font-bold">{p.name}</span>
-            <span className="block text-sm font-bold text-ink-faint capitalize">{p.role}</span>
+            <span className="block text-sm font-bold text-ink-faint">
+              <span className="capitalize">{p.role}</span>
+              {birthdayLabel(p.birthday) && <> · 🎂 {birthdayLabel(p.birthday)}</>}
+            </span>
           </span>
         </button>
       ))}
@@ -250,6 +279,26 @@ function FamilyTab() {
             <ColorGrid value={color} onChange={setColor} />
           </div>
           <div>
+            <FieldLabel>Birthday</FieldLabel>
+            <BirthdayField value={birthday} onChange={setBirthday} />
+            <div className="mt-2 flex items-center gap-3">
+              <p className={`flex-1 text-sm font-bold ${birthdayIncomplete ? 'text-ember-deep' : 'text-ink-faint'}`}>
+                {birthdayIncomplete
+                  ? 'Choose both a month and a day.'
+                  : 'Shows on the calendar every year. The year is optional.'}
+              </p>
+              {(birthday.month > 0 || birthday.day > 0 || birthday.year > 0) && (
+                <button
+                  type="button"
+                  onClick={() => setBirthday(NO_BIRTHDAY)}
+                  className="pressable rounded-full border-2 border-line bg-card px-4 py-1.5 text-sm font-bold text-ink-soft"
+                >
+                  Clear birthday
+                </button>
+              )}
+            </div>
+          </div>
+          <div>
             <FieldLabel>Role</FieldLabel>
             <SegmentedControl
               value={role}
@@ -276,7 +325,7 @@ function FamilyTab() {
             <BigButton variant="ghost" onClick={() => setEditing(null)}>
               Cancel
             </BigButton>
-            <BigButton onClick={save} disabled={!name.trim()}>
+            <BigButton onClick={save} disabled={!name.trim() || birthdayIncomplete}>
               Save
             </BigButton>
           </div>

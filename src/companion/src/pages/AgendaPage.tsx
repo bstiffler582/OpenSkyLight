@@ -40,7 +40,7 @@ export function AgendaPage() {
                 <button
                   type="button"
                   key={occ.key}
-                  onClick={() => setEditing({ mode: 'edit', occurrence: occ })}
+                  onClick={() => occ.kind !== 'birthday' && setEditing({ mode: 'edit', occurrence: occ })}
                   className="pressable flex w-full items-center gap-3 border-b border-line/60 py-2 text-left last:border-0"
                 >
                   <span className="w-16 shrink-0 text-sm font-extrabold text-ink-faint">

@@ -160,3 +160,75 @@ export function TimeField({
     </div>
   )
 }
+
+export interface BirthdayParts {
+  /** 1–12, or 0 when not set */
+  month: number
+  /** 1–31, or 0 when not set */
+  day: number
+  /** 0 when not known */
+  year: number
+}
+
+const SELECT_CLASS =
+  'min-h-14 w-full appearance-none rounded-2xl border-2 border-line bg-card px-4 text-xl font-semibold focus:border-ember focus:outline-none'
+
+/** Month / day / (optional) year pickers for a birthday. */
+export function BirthdayField({ value, onChange }: { value: BirthdayParts; onChange: (v: BirthdayParts) => void }) {
+  const thisYear = DateTime.now().setZone(ZONE).year
+  // without a year, allow Feb 29 (a leap year has every day)
+  const daysInMonth = value.month ? DateTime.fromObject({ year: value.year || 2000, month: value.month }).daysInMonth! : 31
+  const set = (next: Partial<BirthdayParts>): void => {
+    const merged = { ...value, ...next }
+    if (merged.month) {
+      const max = DateTime.fromObject({ year: merged.year || 2000, month: merged.month }).daysInMonth!
+      if (merged.day > max) merged.day = max
+    }
+    onChange(merged)
+  }
+  const years: number[] = []
+  for (let y = thisYear; y >= thisYear - 110; y--) years.push(y)
+  return (
+    <div className="flex gap-3">
+      <select
+        aria-label="Birthday month"
+        value={value.month}
+        onChange={(e) => set({ month: Number(e.target.value) })}
+        className={`${SELECT_CLASS} flex-[3]`}
+      >
+        <option value={0}>Month</option>
+        {Array.from({ length: 12 }, (_, i) => (
+          <option key={i + 1} value={i + 1}>
+            {DateTime.fromObject({ year: 2000, month: i + 1 }).toFormat('LLLL')}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label="Birthday day"
+        value={value.day}
+        onChange={(e) => set({ day: Number(e.target.value) })}
+        className={`${SELECT_CLASS} flex-[2]`}
+      >
+        <option value={0}>Day</option>
+        {Array.from({ length: daysInMonth }, (_, i) => (
+          <option key={i + 1} value={i + 1}>
+            {i + 1}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label="Birthday year"
+        value={value.year}
+        onChange={(e) => set({ year: Number(e.target.value) })}
+        className={`${SELECT_CLASS} flex-[2]`}
+      >
+        <option value={0}>Year</option>
+        {years.map((y) => (
+          <option key={y} value={y}>
+            {y}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}

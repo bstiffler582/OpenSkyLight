@@ -1,17 +1,20 @@
 import { z } from 'zod'
 import { AVATAR_FILE_RE } from '../avatar'
+import { parseBirthday } from '../birthdays'
 
 const isoInstant = z.string().refine((s) => !Number.isNaN(Date.parse(s)), 'invalid ISO datetime')
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'invalid ISO date')
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'invalid color')
 const id = z.string().min(1)
 const avatarFile = z.string().regex(AVATAR_FILE_RE, 'invalid picture')
+const birthday = z.string().refine((v) => parseBirthday(v) !== null, 'invalid birthday')
 
 export const personCreateSchema = z.object({
   name: z.string().trim().min(1).max(60),
   color: hexColor,
   role: z.enum(['parent', 'child']),
-  avatar: avatarFile.nullable().optional()
+  avatar: avatarFile.nullable().optional(),
+  birthday: birthday.nullable().optional()
 })
 
 export const personUpdateSchema = z.object({
@@ -20,7 +23,8 @@ export const personUpdateSchema = z.object({
   color: hexColor.optional(),
   role: z.enum(['parent', 'child']).optional(),
   sortOrder: z.number().int().optional(),
-  avatar: avatarFile.nullable().optional()
+  avatar: avatarFile.nullable().optional(),
+  birthday: birthday.nullable().optional()
 })
 
 export const calendarCreateSchema = z.object({

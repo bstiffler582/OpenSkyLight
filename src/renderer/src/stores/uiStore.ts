@@ -67,7 +67,11 @@ export const useUi = create<UiState>((set, get) => ({
     })),
   openCreate: (date, startMin, personIds) =>
     set({ editor: { mode: 'create', date: date ?? get().focusedDate, startMin, personIds } }),
-  openEdit: (occurrence) => set({ editor: { mode: 'edit', occurrence } }),
+  // birthdays come from people, not stored events: there's nothing to open
+  openEdit: (occurrence) => {
+    if (occurrence.kind === 'birthday') return
+    set({ editor: { mode: 'edit', occurrence } })
+  },
   closeEditor: () => set({ editor: { mode: 'closed' } }),
   setSettingsOpen: (settingsOpen) => set({ settingsOpen })
 }))

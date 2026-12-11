@@ -16,7 +16,8 @@ function toDto(row: typeof people.$inferSelect): PersonDto {
     color: row.color,
     role: row.role,
     sortOrder: row.sortOrder,
-    avatarUrl: row.avatarPath ? avatarUrl(row.avatarPath) : null
+    avatarUrl: row.avatarPath ? avatarUrl(row.avatarPath) : null,
+    birthday: row.birthday
   }
 }
 
@@ -46,6 +47,7 @@ export function createPeopleService(db: AppDb, avatars: AvatarFiles) {
       role: input.role,
       sortOrder: (maxSort ?? 0) + 1,
       avatarPath: input.avatar ?? null,
+      birthday: input.birthday ?? null,
       createdAt: isoUtc(DateTime.utc())
     }
     db.insert(people).values(row).run()
@@ -66,6 +68,7 @@ export function createPeopleService(db: AppDb, avatars: AvatarFiles) {
     if (input.role !== undefined) patch.role = input.role
     if (input.sortOrder !== undefined) patch.sortOrder = input.sortOrder
     if (input.avatar !== undefined) patch.avatarPath = input.avatar
+    if (input.birthday !== undefined) patch.birthday = input.birthday
     const result = db
       .update(people)
       .set(patch)

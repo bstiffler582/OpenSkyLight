@@ -8,6 +8,8 @@ export interface PersonDto {
   sortOrder: number
   /** osl-avatar:// URL of the person's picture, or null to show initials */
   avatarUrl: string | null
+  /** YYYY-MM-DD, or --MM-DD when the year isn't known; null when not set */
+  birthday: string | null
 }
 
 export interface PersonCreateInput {
@@ -16,6 +18,8 @@ export interface PersonCreateInput {
   role: PersonRole
   /** staged file name from people:pickAvatar */
   avatar?: string | null
+  /** YYYY-MM-DD or --MM-DD */
+  birthday?: string | null
 }
 
 export interface PersonUpdateInput {
@@ -26,6 +30,8 @@ export interface PersonUpdateInput {
   sortOrder?: number
   /** staged file name from people:pickAvatar; null removes the picture */
   avatar?: string | null
+  /** YYYY-MM-DD or --MM-DD; null clears it */
+  birthday?: string | null
 }
 
 export type CalendarProvider = 'local' | 'google' | 'ics'
@@ -111,6 +117,8 @@ export interface OccurrenceDto {
   /** Original (pre-override) start; the key used for `this`/`following` edits */
   occurrenceStart: string
   personIds: string[]
+  /** Set on generated occurrences that aren't stored events (a person's birthday); they can't be opened or edited */
+  kind?: 'birthday'
 }
 
 export interface EventPatch {

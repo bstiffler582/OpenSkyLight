@@ -175,6 +175,15 @@ The picture is cropped to a square and saved at 256px inside the app's data
 folder. Wherever the app shows people, it shows the picture with a thin ring in
 that person's color. People without a picture keep their initials, as before.
 
+## Birthdays
+
+Each family member can have a birthday, set in Settings → Family (month and
+day, with the year optional). It shows every year as an all-day event in that
+person's color, such as "🎂 Emma's 8th birthday" (the age only when the year is
+set). Birthdays are not stored as events: they show even when every calendar is
+hidden, are not synced to Google, and tapping one opens nothing. A Feb 29
+birthday shows on Feb 28 in other years.
+
 ## Smaller changes
 
 - **Window mode** in Settings → General switches between kiosk (full screen)

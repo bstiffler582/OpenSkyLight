@@ -8,6 +8,8 @@ export const people = sqliteTable('people', {
   color: text('color').notNull(),
   role: text('role', { enum: ['parent', 'child'] }).notNull().default('child'),
   avatarPath: text('avatar_path'),
+  /** YYYY-MM-DD, or --MM-DD when the year isn't known */
+  birthday: text('birthday'),
   sortOrder: integer('sort_order').notNull().default(0),
   createdAt: text('created_at').notNull(),
   deletedAt: text('deleted_at')

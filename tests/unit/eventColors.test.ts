@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { CalendarDto, OccurrenceDto, PersonDto } from '../../src/shared/types'
 import { occurrenceColors, stripedFill, textOn } from '../../src/shared/eventColors'
 
-const person = (id: string, color: string): PersonDto => ({ id, name: id, color, role: 'child', sortOrder: 0, avatarUrl: null })
+const person = (id: string, color: string): PersonDto => ({ id, name: id, color, role: 'child', sortOrder: 0, avatarUrl: null, birthday: null })
 const peopleById = new Map([
   ['red', person('red', '#E5484D')],
   ['blue', person('blue', '#3E63DD')],
