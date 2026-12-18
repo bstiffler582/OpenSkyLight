@@ -1,13 +1,13 @@
 name: CI
 
-# Runs on every push to main and every PR, and is called by release.yml so a
-# tag can't publish (and auto-install on family kiosks at 03:30) unless the
-# full check passes on the exact commit being released.
+# Runs only when release.yml calls it for a version tag, so a tag can't publish
+# (and auto-install on family kiosks at 03:30) unless the full check passes on
+# the exact commit being released. Pushes to main don't run it; to check a
+# commit without releasing, run it by hand from the Actions tab (Run workflow).
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
