@@ -57,8 +57,16 @@ try {
   await page.getByRole('button', { name: 'Show Leo' }).click()
   await page.waitForSelector('[data-day-person="Leo"]', { timeout: 5000 })
 
-  // pressing empty time in Leo's column starts an event for Leo
-  await page.getByRole('button', { name: /^Add an event for Leo/ }).click({ position: { x: 40, y: 15 * 60 } })
+  // pressing empty time in Leo's column starts an event for Leo. The hour height
+  // depends on the zoom and the grid opens scrolled near the current time, so
+  // measure the hour height and scroll 3pm into view before pressing it.
+  const hourPx = await page.evaluate(() => {
+    const grid = document.querySelector('[data-time-grid]')
+    const h = grid.firstElementChild.getBoundingClientRect().height / 24
+    grid.scrollTop = 15 * h - 20
+    return h
+  })
+  await page.getByRole('button', { name: /^Add an event for Leo/ }).click({ position: { x: 40, y: 15.25 * hourPx } })
   await page.waitForSelector('text=New event', { timeout: 5000 })
   await page.getByPlaceholder("What's happening?").fill('Piano lesson')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
