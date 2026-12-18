@@ -1,5 +1,6 @@
 // E2E: quick add — a sentence opens the event editor filled in, guesses are
 // pointed out, "Try again" keeps the sentence, and nothing is saved until Save.
+// Lists and timers happen right away, with Undo, and a timer rings on any screen.
 import { launchApp, newUserData, cleanupUserData } from './e2e-lib.mjs'
 
 const userData = newUserData('osl-quick-add-')
@@ -20,7 +21,7 @@ const allEvents = () =>
   })
 const title = page.getByPlaceholder("What's happening?")
 const quickAdd = page.getByLabel('Quick add')
-const sentence = page.getByPlaceholder('Describe the event')
+const sentence = page.getByPlaceholder('What would you like to add?')
 
 try {
   await page.evaluate(async () => {
@@ -74,7 +75,72 @@ try {
   await page.waitForTimeout(300)
   await page.screenshot({ path: 'shots/quick-add-saved.png' })
 
-  console.log('QUICK ADD E2E PASS: sentence -> filled-in editor -> guesses shown -> try again -> saved')
+  // --- lists: create with items, add, undo, and an unknown list ---
+  const lists = async () =>
+    (await page.evaluate(() => window.osl.invoke('lists:getAll', undefined))).data.map((l) => [
+      l.name,
+      l.items.map((i) => i.text)
+    ])
+  const say = async (text) => {
+    await quickAdd.click()
+    await sentence.fill(text)
+    await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  }
+  const before = await lists()
+  const added = async () => (await lists()).slice(before.length)
+  await page.getByRole('button', { name: 'Home', exact: true }).click()
+  await say('create a new shopping list with ketchup, mustard and pickles')
+  await page.waitForSelector('text=Created the list Shopping')
+  expect(await added(), [['Shopping', ['Ketchup', 'Mustard', 'Pickles']]], 'new list')
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: 'shots/quick-add-list.png' })
+
+  await say("add 'monkeys' to the animal list")
+  await page.waitForSelector('text=There’s no “Animal” list yet.')
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: 'shots/quick-add-problem.png' })
+  await page.getByRole('button', { name: 'Create “Animal”' }).click()
+  await page.waitForSelector('text=Created the list Animal with Monkeys')
+  await say('add zebras and lions to the animal list')
+  await page.waitForSelector('text=Added Zebras and Lions to Animal')
+  expect((await added())[1], ['Animal', ['Monkeys', 'Zebras', 'Lions']], 'added items')
+  await page.getByText('Added Zebras and Lions to Animal').locator('..').getByRole('button', { name: 'Undo' }).click()
+  await page.waitForFunction(() => !document.querySelector('main')?.textContent?.includes('Zebras'))
+  expect((await added())[1], ['Animal', ['Monkeys']], 'after undo')
+
+  // --- timers: shown and ringing away from the home screen ---
+  await page.getByRole('button', { name: 'Month', exact: true }).click()
+  await say('start a 5 minute timer')
+  await page.waitForSelector('[data-timer]')
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: 'shots/quick-add-timer.png' })
+  // on a wide display it moves into the header, clear of the meals row
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.waitForSelector('header [data-timer]')
+  await page.getByRole('button', { name: 'Week', exact: true }).click()
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: 'shots/quick-add-timer-wide.png' })
+  expect(await page.locator('[data-timer]').count(), 1, 'timer displays')
+  await page.setViewportSize({ width: 1264, height: 761 })
+  await page.waitForSelector('header [data-timer]', { state: 'detached' })
+  await page.clock.install({ time: Date.now() })
+  await page.evaluate(() => {
+    window.__chimes = 0
+    const start = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (...args) {
+      window.__chimes++
+      return start.apply(this, args)
+    }
+  })
+  await page.clock.runFor(299_000)
+  expect(await page.evaluate(() => window.__chimes), 0, 'chimes before the end')
+  await page.clock.runFor(4_000)
+  await page.waitForSelector('[data-timer] >> text=Done!')
+  if (!(await page.evaluate(() => window.__chimes))) throw new Error('timer ended without ringing')
+  await page.getByLabel('Dismiss timer').click()
+  await page.waitForSelector('[data-timer]', { state: 'detached' })
+
+  console.log('QUICK ADD E2E PASS: events via the editor, lists and timers right away with undo, alarm on any screen')
 } finally {
   await app.close()
   cleanupUserData(userData)

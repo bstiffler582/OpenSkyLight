@@ -4,6 +4,7 @@ import { useTheme } from './lib/useTheme'
 import { useUi } from './stores/uiStore'
 import { HomeView } from './features/home/HomeView'
 import { Header, Fab } from './features/shell/Header'
+import { TimerAlarm, TimerDock } from './features/shell/TimerDock'
 import { Toasts } from './features/shell/Toasts'
 import { UpdateBanner } from './features/shell/UpdateBanner'
 import { WeekView } from './features/calendar/WeekView'
@@ -53,7 +54,9 @@ export default function App() {
         {view === 'chores' && <ChoresView />}
         {view === 'lists' && <ListsView />}
       </main>
-      {view !== 'chores' && view !== 'lists' && view !== 'home' && <Fab />}
+      <TimerAlarm />
+      <TimerDock place="bottom" />
+      <Fab />
       <EventEditor />
       <QuickAdd />
       <SettingsSheet />

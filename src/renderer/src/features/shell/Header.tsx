@@ -4,6 +4,7 @@ import { usePeople, useSettings } from '../../api/hooks'
 import { useUi, ZONE } from '../../stores/uiStore'
 import { SegmentedControl, IconButton } from '../../components/ui'
 import { ChevronLeftIcon, ChevronRightIcon, GearIcon, MicIcon, PlusIcon } from '../../components/icons'
+import { TimerDock } from './TimerDock'
 import { WeatherButton } from '../weather/WeatherHeader'
 import { PersonAvatar } from '../../components/PersonAvatar'
 import type { CalendarViewKind } from '@shared/types'
@@ -75,7 +76,10 @@ export function Header() {
 
       <WeatherButton />
 
-      <div className="flex-1" />
+      {/* more timers than fit scroll sideways, soonest first */}
+      <div className="-my-2 min-w-0 flex-1 overflow-x-auto py-2 [scrollbar-width:none]">
+        <TimerDock place="header" />
+      </div>
 
       {/* person filter: compact avatar circles, never clipped (overlap when the family is large) */}
       {people.length > 0 && (
@@ -142,7 +146,9 @@ export function Header() {
   )
 }
 
+/** The floating buttons: quick add everywhere, and "+" on the calendar views. */
 export function Fab() {
+  const view = useUi((s) => s.view)
   const openCreate = useUi((s) => s.openCreate)
   const openQuickAdd = useUi((s) => s.openQuickAdd)
   return (
@@ -155,14 +161,16 @@ export function Fab() {
       >
         <MicIcon size={26} />
       </button>
-      <button
-        type="button"
-        aria-label="Add event"
-        onClick={() => openCreate()}
-        className="pressable flex h-18 w-18 items-center justify-center rounded-full bg-ember text-white shadow-float hover:bg-ember-deep"
-      >
-        <PlusIcon size={32} />
-      </button>
+      {view !== 'chores' && view !== 'lists' && view !== 'home' && (
+        <button
+          type="button"
+          aria-label="Add event"
+          onClick={() => openCreate()}
+          className="pressable flex h-18 w-18 items-center justify-center rounded-full bg-ember text-white shadow-float hover:bg-ember-deep"
+        >
+          <PlusIcon size={32} />
+        </button>
+      )}
     </div>
   )
 }

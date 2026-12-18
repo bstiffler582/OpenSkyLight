@@ -18,7 +18,6 @@ import { useCalendarData } from '../calendar/useCalendarData'
 import { useKioskState } from '../../stores/kioskStore'
 import { useTimers } from '../../stores/timerStore'
 import { formatDuration } from '@shared/timer'
-import { startAlarm, stopAlarm } from '../../lib/alarm'
 import { weatherIcon } from '../weather/WeatherHeader'
 import { SLOT_META, useWeeklyMeals } from '../meals/Meals'
 import { ZONE } from '../../stores/uiStore'
@@ -359,13 +358,6 @@ export function TimerTile({ compact }: TileProps) {
     return () => clearInterval(t)
   }, [])
 
-  const anyRinging = timers.some((t) => now >= t.endsAt)
-  useEffect(() => {
-    if (!anyRinging) return
-    startAlarm()
-    return () => stopAlarm()
-  }, [anyRinging])
-
   const preset = (sec: number): string => (sec >= 60 ? `${sec / 60}m` : `${sec}s`)
 
   return (
@@ -388,7 +380,7 @@ export function TimerTile({ compact }: TileProps) {
 
       {timers.length === 0 ? (
         <div className="flex flex-1 items-center justify-center px-2 text-center text-sm font-bold text-ink-faint">
-          Tap a preset to start a timer
+          Tap a preset, or use the microphone button for any length
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">

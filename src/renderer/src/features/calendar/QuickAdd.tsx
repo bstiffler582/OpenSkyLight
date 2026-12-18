@@ -1,14 +1,21 @@
 import { useState } from 'react'
 import { DateTime } from 'luxon'
+import { parseQuickAdd, type NewList, type QuickAddRequest } from '@shared/quickAdd'
 import { parseQuickEvent } from '@shared/quickEvent'
-import { usePeople } from '../../api/hooks'
+import { describeDuration } from '@shared/timer'
+import { PERSON_COLORS } from '@shared/types'
+import { ipcInvoke } from '../../api/client'
+import { useLists, usePeople } from '../../api/hooks'
+import { useToasts } from '../../stores/toastStore'
+import { useTimers } from '../../stores/timerStore'
 import { useUi, ZONE } from '../../stores/uiStore'
 import { BigButton, Dialog } from '../../components/ui'
 import { OskInput } from '../../components/Osk'
 
 /**
- * Describe an event in one sentence; the event editor opens filled in. Typed for
- * now: speech recognition will hand its text to the same parser.
+ * Say what you want in one sentence. An event opens the editor filled in; list
+ * items, new lists and timers happen right away, with Undo. Typed for now: speech
+ * recognition will hand its text to the same parser.
  */
 export function QuickAdd() {
   const quickAdd = useUi((s) => s.quickAdd)
@@ -16,16 +23,70 @@ export function QuickAdd() {
   return <QuickAddDialog initialText={quickAdd.text} />
 }
 
+/** "Milk, Eggs and Bread", or a count when there are many */
+function describeItems(items: string[]): string {
+  if (items.length > 3) return `${items.length} items`
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
+}
+
+async function addItems(listId: string, items: string[]): Promise<string[]> {
+  const ids: string[] = []
+  // one at a time, to keep them in the order they were said
+  for (const text of items) ids.push((await ipcInvoke('listItems:add', { listId, text })).id)
+  return ids
+}
+
 function QuickAddDialog({ initialText }: { initialText: string }) {
   const close = useUi((s) => s.closeQuickAdd)
   const openDraft = useUi((s) => s.openDraft)
+  const pushToast = useToasts((s) => s.push)
   const { data: people = [] } = usePeople()
+  const { data: lists } = useLists()
   const [text, setText] = useState(initialText)
-  const ready = text.trim().length > 0
+  const [problem, setProblem] = useState<Extract<QuickAddRequest, { kind: 'problem' }> | null>(null)
+  const [busy, setBusy] = useState(false)
+  // the lists decide what a sentence means, so wait for them
+  const ready = text.trim().length > 0 && !busy && lists !== undefined
+  const now = (): DateTime => DateTime.now().setZone(ZONE)
+
+  const perform = async (request: Exclude<QuickAddRequest, { kind: 'event' | 'problem' }>): Promise<void> => {
+    if (request.kind === 'timer') {
+      const id = useTimers.getState().add(request.seconds, request.label)
+      const name = request.label ? `${request.label} timer` : 'Timer'
+      pushToast(`${name} set for ${describeDuration(request.seconds)}`, () => useTimers.getState().cancel(id))
+    } else if (request.kind === 'addItems') {
+      const ids = await addItems(request.listId, request.items)
+      pushToast(`Added ${describeItems(request.items)} to ${request.listName}`, async () => {
+        for (const id of ids) await ipcInvoke('listItems:delete', { id })
+      })
+    } else {
+      const color = PERSON_COLORS[(4 + (lists?.length ?? 0)) % PERSON_COLORS.length]
+      const list = await ipcInvoke('lists:create', { name: request.name, color, kind: request.listKind })
+      await addItems(list.id, request.items)
+      const contents = request.items.length > 0 ? ` with ${describeItems(request.items)}` : ''
+      pushToast(`Created the list ${list.name}${contents}`, () => ipcInvoke('lists:delete', { id: list.id }))
+      useUi.getState().setView('lists')
+    }
+  }
+
+  const run = (request: Parameters<typeof perform>[0]): void => {
+    setBusy(true)
+    perform(request)
+      .then(close)
+      .catch((err: Error) => {
+        pushToast(err.message)
+        setBusy(false)
+      })
+  }
 
   const submit = (): void => {
-    if (ready) openDraft(parseQuickEvent(text, { people, now: DateTime.now().setZone(ZONE) }))
+    if (!ready) return
+    const request = parseQuickAdd(text, { people, lists, now: now() })
+    if (request.kind === 'event') openDraft(request.draft)
+    else if (request.kind === 'problem') setProblem(request)
+    else run(request)
   }
+  const fix: NewList | undefined = problem?.fix
 
   return (
     <Dialog open onClose={close} title="Quick add" wide>
@@ -36,10 +97,37 @@ function QuickAddDialog({ initialText }: { initialText: string }) {
           submit()
         }}
       >
-        <OskInput value={text} onChange={setText} placeholder="Describe the event" autoFocus />
-        <p className="text-base font-semibold text-ink-soft">
-          Try “Baseball practice Saturday at 9:30am at Riverside Park”. You can check it before it’s saved.
-        </p>
+        <OskInput
+          value={text}
+          onChange={(t) => {
+            setText(t)
+            setProblem(null)
+          }}
+          placeholder="What would you like to add?"
+          autoFocus
+        />
+        {problem ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="w-full text-base font-bold text-ember-deep">{problem.message}</p>
+            {fix && (
+              <BigButton variant="danger" onClick={() => run(fix)} disabled={busy}>
+                Create “{fix.name}”
+              </BigButton>
+            )}
+            <BigButton
+              variant="danger"
+              onClick={() => openDraft(parseQuickEvent(text, { people, now: now() }))}
+              disabled={busy}
+            >
+              Make it an event
+            </BigButton>
+          </div>
+        ) : (
+          <p className="text-base font-semibold text-ink-soft">
+            Try “Baseball practice Saturday at 9:30am”, “Add milk and eggs to the grocery list” or “Set a 5 minute
+            timer”.
+          </p>
+        )}
         <div className="flex justify-end gap-3">
           <BigButton variant="ghost" onClick={close}>
             Cancel

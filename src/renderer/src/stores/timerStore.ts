@@ -16,7 +16,8 @@ const RING_GRACE_MS = 5 * 60 * 1000
 
 interface TimerState {
   timers: KitchenTimer[]
-  add(seconds: number, label?: string): void
+  /** returns the new timer's id */
+  add(seconds: number, label?: string): string
   cancel(id: string): void
 }
 
@@ -24,13 +25,15 @@ export const useTimers = create<TimerState>()(
   persist(
     (set) => ({
       timers: [],
-      add: (seconds, label) =>
+      add: (seconds, label) => {
+        const id = uuidv7()
         set((s) => ({
-          timers: [
-            ...s.timers,
-            { id: uuidv7(), label, endsAt: Date.now() + seconds * 1000, durationSec: seconds }
-          ].sort((a, b) => a.endsAt - b.endsAt)
-        })),
+          timers: [...s.timers, { id, label, endsAt: Date.now() + seconds * 1000, durationSec: seconds }].sort(
+            (a, b) => a.endsAt - b.endsAt
+          )
+        }))
+        return id
+      },
       cancel: (id) => set((s) => ({ timers: s.timers.filter((t) => t.id !== id) }))
     }),
     {

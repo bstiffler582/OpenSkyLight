@@ -164,10 +164,16 @@ function stripCommand(s: Sentence): void {
     s.take('^(?:add|create|schedule|enter|put(?: in| down)?|new(?! year))\\s+', '') ??
     s.take('^(?:make|set up)\\s+(?=(?:an?|the)\\s+(?:new\\s+)?(?:\\S+\\s+){0,3}(?:event|appointment)\\b)', '')
   s.take('^remind (?:me|us) (?:to|about|of)\\s+', '')
-  s.take(
+  const generic = s.take(
     '^(?:an?\\s+|the\\s+)?(?:new\\s+)?(?:calendar\\s+)?(?:event|entry)\\b(?:\\s+(?:for|called|named|titled|about))?\\s*:?\\s*',
     ''
   )
+  // "a new event for Emma called Bedtime"
+  if (generic) s.take('\\b(?:called|named|titled)\\b')
+  // "create a new bedtime event": the event is new, not the bedtime (but "a new dentist
+  // visit" could well mean a new dentist)
+  if (verb)
+    s.take("^(?:(?:an?|the|another)\\s+)?(?:brand )?(?:new|another)\\s+(?!years?\\b|year's)(?=(?:\\S+\\s+){1,4}?(?:event|entry|appointment)\\b)", '')
   // "add a dinner event with …": the word "event" belongs to the command, not the title
   if (verb) s.text = s.text.replace(/^((?:\S+\s+){1,4}?)event\b/i, '$1')
 }

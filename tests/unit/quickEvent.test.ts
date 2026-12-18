@@ -281,6 +281,18 @@ describe('quick event: people, places and titles', () => {
     ['May recital Friday at 10am', 'May recital'],
     ['soccer tryouts ages 3 to 5 Friday at 10am', 'Soccer tryouts ages 3 to 5'],
     ['morning yoga Friday at 6am', 'Morning yoga'],
+    ['create a new bedtime event for Brady Friday at 9pm', 'Bedtime for Brady'],
+    ['create a new bedtime event for Emma Friday at 9pm', 'Bedtime'],
+    ['Create New Bedtime Event For Emma Friday At 9pm', 'Bedtime'],
+    ['new bedtime event for Emma Friday at 9pm', 'Bedtime'],
+    ['add a new dentist appointment for Emma Friday at 9am', 'Dentist appointment'],
+    ['make a new swim practice event Friday at 9am', 'Swim practice'],
+    ['add another swim practice event Friday at 9am', 'Swim practice'],
+    ['add a new event for Emma called Bedtime Friday at 9pm', 'Bedtime'],
+    ['add a new event Friday at 9pm called Bedtime', 'Bedtime'],
+    ['add an event for Friday at 9pm, bedtime', 'Bedtime'],
+    ['tour the new school Friday at 9am', 'Tour the new school'],
+    ["add a New Year's event Friday at 9pm", "New Year's"],
     ["New Year's planning Friday at 6am", "New Year's planning"]
   ])('%s', (phrase, title) => {
     expect(parse(phrase)).toMatchObject({ title, date: '2026-06-12', check: [] })
