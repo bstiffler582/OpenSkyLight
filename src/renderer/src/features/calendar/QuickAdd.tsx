@@ -5,22 +5,25 @@ import { parseQuickEvent } from '@shared/quickEvent'
 import { describeDuration } from '@shared/timer'
 import { PERSON_COLORS } from '@shared/types'
 import { ipcInvoke } from '../../api/client'
-import { useLists, usePeople } from '../../api/hooks'
+import { useLists, usePeople, useSpeechStatus } from '../../api/hooks'
 import { useToasts } from '../../stores/toastStore'
 import { useTimers } from '../../stores/timerStore'
 import { useUi, ZONE } from '../../stores/uiStore'
 import { BigButton, Dialog } from '../../components/ui'
+import { Listening } from './Listening'
 import { OskInput } from '../../components/Osk'
 
 /**
  * Say what you want in one sentence. An event opens the editor filled in; list
- * items, new lists and timers happen right away, with Undo. Typed for now: speech
- * recognition will hand its text to the same parser.
+ * items, new lists and timers happen right away, with Undo. With voice switched on
+ * it listens first; otherwise, or when reopened to correct a sentence, it's typed.
  */
 export function QuickAdd() {
   const quickAdd = useUi((s) => s.quickAdd)
+  // asked for here, so the answer is there by the time the button is tapped
+  const { data: speech } = useSpeechStatus()
   if (!quickAdd) return null
-  return <QuickAddDialog initialText={quickAdd.text} />
+  return <QuickAddDialog initialText={quickAdd.text} canListen={speech?.state === 'ready'} />
 }
 
 /** "Milk, Eggs and Bread", or a count when there are many */
@@ -36,7 +39,7 @@ async function addItems(listId: string, items: string[]): Promise<string[]> {
   return ids
 }
 
-function QuickAddDialog({ initialText }: { initialText: string }) {
+function QuickAddDialog({ initialText, canListen }: { initialText: string; canListen: boolean }) {
   const close = useUi((s) => s.closeQuickAdd)
   const openDraft = useUi((s) => s.openDraft)
   const pushToast = useToasts((s) => s.push)
@@ -45,6 +48,7 @@ function QuickAddDialog({ initialText }: { initialText: string }) {
   const [text, setText] = useState(initialText)
   const [problem, setProblem] = useState<Extract<QuickAddRequest, { kind: 'problem' }> | null>(null)
   const [busy, setBusy] = useState(false)
+  const [listening, setListening] = useState(canListen && !initialText)
   // the lists decide what a sentence means, so wait for them
   const ready = text.trim().length > 0 && !busy && lists !== undefined
   const now = (): DateTime => DateTime.now().setZone(ZONE)
@@ -75,18 +79,35 @@ function QuickAddDialog({ initialText }: { initialText: string }) {
       .then(close)
       .catch((err: Error) => {
         pushToast(err.message)
+        setListening(false)
         setBusy(false)
       })
   }
 
-  const submit = (): void => {
-    if (!ready) return
+  const submit = (text: string): void => {
+    if (!lists) return
     const request = parseQuickAdd(text, { people, lists, now: now() })
     if (request.kind === 'event') openDraft(request.draft)
-    else if (request.kind === 'problem') setProblem(request)
-    else run(request)
+    else if (request.kind === 'problem') {
+      // show what was heard, to correct it
+      setListening(false)
+      setProblem(request)
+    } else run(request)
   }
   const fix: NewList | undefined = problem?.fix
+
+  if (listening)
+    return (
+      <Dialog open onClose={close} title="Quick add" wide>
+        <Listening
+          onText={(heard) => {
+            setText(heard)
+            submit(heard)
+          }}
+          onType={() => setListening(false)}
+        />
+      </Dialog>
+    )
 
   return (
     <Dialog open onClose={close} title="Quick add" wide>
@@ -94,7 +115,7 @@ function QuickAddDialog({ initialText }: { initialText: string }) {
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault()
-          submit()
+          if (ready) submit(text)
         }}
       >
         <OskInput
@@ -129,10 +150,15 @@ function QuickAddDialog({ initialText }: { initialText: string }) {
           </p>
         )}
         <div className="flex justify-end gap-3">
+          {canListen && (
+            <BigButton variant="ghost" onClick={() => setListening(true)} disabled={busy}>
+              Say it
+            </BigButton>
+          )}
           <BigButton variant="ghost" onClick={close}>
             Cancel
           </BigButton>
-          <BigButton onClick={submit} disabled={!ready} className="min-w-36">
+          <BigButton onClick={() => submit(text)} disabled={!ready} className="min-w-36">
             Continue
           </BigButton>
         </div>

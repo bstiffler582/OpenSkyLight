@@ -120,9 +120,18 @@ function wordsToClock(words: string): string {
   return `${h}:${String(minutes).padStart(2, '0')}`
 }
 
+/** "… to the grocery list. Yeah." → without the afterthought; "ad milk" → "add milk" */
+export function dropSpeechNoise(text: string): string {
+  return text
+    .trim()
+    .replace(/^(?:(?:um+|uh+)\b[\s,.]*)+/i, '')
+    .replace(/(?:[\s,.]+(?:yeah|yep|um+|uh+))+[\s.!]*$/i, '')
+    .replace(/^ad\s/i, 'add ')
+}
+
 /** Evens out the ways speech engines and people write the same thing. */
 function normalize(raw: string): string {
-  let s = raw
+  let s = dropSpeechNoise(raw)
     .replace(/[‘’]/g, "'")
     .replace(/[“”"¦]/g, '')
     .replace(/\b([ap])\.\s?m\b\.?/gi, '$1m')
@@ -133,6 +142,11 @@ function normalize(raw: string): string {
   const replace = (pattern: string, fn: (...m: string[]) => string): void => {
     s = s.replace(new RegExp(pattern, 'gi'), fn)
   }
+  // "9.30 am", "at 9.30", "from 6.30 to 8"
+  replace('\\b(\\d{1,2})\\.([0-5]\\d)(?=\\s*[ap]m\\b)', (_m, h, m) => `${h}:${m}`)
+  replace('\\b(at|from|between|to|until|till) (\\d{1,2})\\.([0-5]\\d)\\b(?!\\.)', (_m, a, h, m) => `${a} ${h}:${m}`)
+  // "eleven: forty five am"
+  replace(`\\b(${HOUR_WORD}): ?(?=${MINUTE_WORD}\\b)`, (_m, h) => `${h} `)
   // "half past eight", "quarter to nine"
   replace(`\\b(half|(?:a )?quarter) (past|after|to|til|till) (\\d{1,2}|${HOUR_WORD})\\b`, (_m, part, dir, hour) => {
     const h = countValue(hour)
@@ -637,6 +651,12 @@ export function parseQuickEvent(text: string, opts: { people: Person[]; now: Dat
   else if (dates?.end) check.add('date') // days with a time: only the first day is used
 
   const location = takeLocation(s)
+  // "At a party for Emma Friday": speech engines often hear "add" as "at". When
+  // taking it as a place or time leaves no event behind, it must have been "add".
+  const misheard = /^at\s+(?!\d|noon\b|mid(?:day|night)\b|night\b)/i
+  const rest = s.text.replaceAll(MARK, ' ').trim()
+  if (misheard.test(context) && /^(?:$|(?:with|for|at)\b)/i.test(rest))
+    return { ...parseQuickEvent(context.replace(misheard, 'add '), opts), text: text.trim() }
   const personIds = takePeople(s, people)
   const title = finishTitle(s.text)
   if (!title) check.add('title')

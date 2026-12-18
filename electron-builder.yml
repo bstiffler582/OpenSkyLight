@@ -8,6 +8,7 @@ files:
 asarUnpack:
   - node_modules/better-sqlite3/**
   - node_modules/ffmpeg-static/**
+  - node_modules/sherpa-onnx-*/**
 publish:
   provider: github
   owner: bstiffler582

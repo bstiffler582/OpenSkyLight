@@ -325,9 +325,12 @@ export interface AppSettings {
   homeLayout: HomeTile[]
   /** LAN companion web app (phones editing lists/meals/chores) */
   companion: { enabled: boolean; port: number }
+  /** speech to text for quick add, done on this computer */
+  voice: VoiceSettings
 }
 
 import { DEFAULT_HOME_LAYOUT } from '../home'
+import type { VoiceSettings } from '../speech'
 
 export const DEFAULT_SETTINGS: AppSettings = {
   weekStartsOn: 0,
@@ -340,7 +343,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   screensaver: { folder: null, idleMinutes: 10 },
   launchOnStartup: false,
   homeLayout: DEFAULT_HOME_LAYOUT,
-  companion: { enabled: false, port: 8420 }
+  companion: { enabled: false, port: 8420 },
+  voice: { enabled: false, model: 'parakeet-ultra', folder: null }
 }
 
 /** Touch-friendly person color palette (Skylight-style) */

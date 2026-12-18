@@ -25,6 +25,7 @@ import type {
   RewardDto,
   StarBalanceDto
 } from '../types'
+import type { SpeechStatus } from '../speech'
 
 /**
  * The single source of truth for renderer <-> main communication.
@@ -189,6 +190,14 @@ export type IpcContract = {
   /** Switch kiosk/windowed at runtime (parent-gated; not persisted across launches). */
   'kiosk:setMode': { req: { kiosk: boolean }; res: { kiosk: boolean } }
 
+  'speech:getStatus': { req: void; res: SpeechStatus }
+  /** 16 kHz mono samples in, the sentence out ('' when nothing was understood). */
+  'speech:transcribe': { req: { samples: Float32Array }; res: { text: string } }
+  /** Parent-only: pick the folder of your own speech model; saves it once it checks out. */
+  'speech:pickFolder': { req: void; res: { folder: string | null } }
+  /** Try the download or the model again after an error. */
+  'speech:retry': { req: void; res: void }
+
   'companion:getStatus': {
     req: void
     res: { running: boolean; port: number; urls: string[]; pairedCount: number; lastError: string | null }
@@ -246,7 +255,8 @@ export const ALLOWED_CHANNEL_PREFIXES = [
   'rss:',
   'camera:',
   'companion:',
-  'birdnet:'
+  'birdnet:',
+  'speech:'
 ] as const
 
 /** Envelope used for every invoke result so errors cross the bridge cleanly. */

@@ -1,0 +1,30 @@
+{
+  "people": ["Tommy", "Emma", "James", "Grandma Sue", "Mom"],
+  "lists": [
+    { "name": "Groceries", "kind": "grocery" },
+    { "name": "To-Do", "kind": "todo" },
+    { "name": "Costco run", "kind": "custom" }
+  ],
+  "sentences": [
+    { "id": "01", "text": "Add Tommy's baseball practice Saturday at 9:30am at Riverside Park" },
+    { "id": "02", "text": "Add a dinner event with Tim and Sue tomorrow at 8pm" },
+    { "id": "03", "text": "Dentist appointment for Emma on July 3rd at 2:15pm" },
+    { "id": "04", "text": "Emma has piano lessons every Tuesday at 4pm" },
+    { "id": "05", "text": "Add James's school concert next Thursday from 6:30pm to 8pm" },
+    { "id": "06", "text": "Grandma Sue is visiting from August 14th to August 18th" },
+    { "id": "07", "text": "Vet appointment for the dog on Monday at 11:45am" },
+    { "id": "08", "text": "Tommy had a doctor's appointment last Wednesday at 10am" },
+    { "id": "09", "text": "Mom's haircut Friday at 5pm for 45 minutes" },
+    { "id": "10", "text": "Add a birthday party for Emma on the 21st at noon" },
+    { "id": "11", "text": "Add milk, eggs and bread to the grocery list" },
+    { "id": "12", "text": "Add ketchup, mustard and pickles to the shopping list" },
+    { "id": "13", "text": "Put paper towels and batteries on the Costco list" },
+    { "id": "14", "text": "Add mac and cheese, yogurt and tortillas to the grocery list" },
+    { "id": "15", "text": "Add call the plumber to the to-do list" },
+    { "id": "16", "text": "Create a packing list with sunscreen, towels and swimsuits" },
+    { "id": "17", "text": "Create a list called Beach Trip" },
+    { "id": "18", "text": "Set a 5 minute timer" },
+    { "id": "19", "text": "Set a timer for 1 hour and 15 minutes" },
+    { "id": "20", "text": "Start a 12 minute pasta timer" }
+  ]
+}

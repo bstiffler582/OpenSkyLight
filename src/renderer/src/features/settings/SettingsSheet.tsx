@@ -32,6 +32,7 @@ import {
   useSyncNow,
   useSyncStatus
 } from '../../api/hooks'
+import { VoiceSection } from './VoiceSection'
 import { PinDialog } from '../../components/PinDialog'
 import { BirthdayField, TimeField, type BirthdayParts } from '../../components/DateTimePickers'
 import { ipcInvoke } from '../../api/client'
@@ -1363,6 +1364,7 @@ function GeneralTab() {
           </p>
         )}
       </div>
+      <VoiceSection />
       <WeatherSection />
       <ScreensaverSection />
       <SleepSection />

@@ -11,6 +11,7 @@ import type {
   PersonUpdateInput,
   AppSettings
 } from '@shared/types'
+import type { SpeechStatus } from '@shared/speech'
 import type { DateRange } from '@shared/dates'
 import { useToasts } from '../stores/toastStore'
 
@@ -339,6 +340,17 @@ export function useCompanionMutations() {
   }
 }
 
+export function useSpeechStatus() {
+  return useQuery({ queryKey: ['speechStatus'], queryFn: () => ipcInvoke('speech:getStatus', undefined) })
+}
+
+export function useSpeechMutations() {
+  return {
+    pickFolder: useInvalidatingMutation(() => ipcInvoke('speech:pickFolder', undefined), [['settings']]),
+    retry: useInvalidatingMutation(() => ipcInvoke('speech:retry', undefined), [])
+  }
+}
+
 /** Refetch when the main process announces data changes (sync engine, other windows). */
 export function usePushInvalidation(): void {
   const queryClient = useQueryClient()
@@ -359,6 +371,9 @@ export function usePushInvalidation(): void {
     const offStatus = window.osl.on('push:syncStatus', () => {
       void queryClient.invalidateQueries({ queryKey: ['syncStatus'] })
     })
+    const offSpeech = window.osl.on('push:speechStatus', (data) => {
+      queryClient.setQueryData(['speechStatus'], data as SpeechStatus)
+    })
     const offConflict = window.osl.on('push:syncConflict', (data) => {
       const title = (data as { title?: string })?.title ?? 'An event'
       pushToast(`"${title}" was changed elsewhere — showing the latest version`)
@@ -366,6 +381,7 @@ export function usePushInvalidation(): void {
     return () => {
       offData()
       offStatus()
+      offSpeech()
       offConflict()
     }
   }, [queryClient, pushToast])

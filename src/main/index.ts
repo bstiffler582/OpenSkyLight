@@ -31,6 +31,7 @@ import { installQuitGuard } from './quitGuard'
 import { createRssService } from './services/rssService'
 import { createCameraService } from './services/cameraService'
 import { createBirdNetService } from './services/birdnetService'
+import { createSpeechService, hintWords } from './speech/speechService'
 import { createGoogleAuth } from './sync/googleAuth'
 import { createGoogleSync } from './sync/googleSync'
 import { createOutboxWorker } from './sync/outboxWorker'
@@ -97,6 +98,20 @@ if (!gotLock) {
     })
     app.on('will-quit', () => companion.shutdown())
 
+    const listsService = createListsService(db)
+    const speech = createSpeechService({
+      settings,
+      broadcast,
+      dataDir: join(app.getPath('userData'), 'speech'),
+      workerPath: join(__dirname, 'speechWorker.js'),
+      getHints: () =>
+        hintWords(
+          peopleService.list().map((p) => p.name),
+          listsService.getAll().map((l) => l.name)
+        )
+    })
+    app.on('will-quit', () => speech.shutdown())
+
     const services: Services = {
       settings,
       people: peopleService,
@@ -111,14 +126,15 @@ if (!gotLock) {
       auth: createAuthService(settings),
       chores: choresService,
       rewards: createRewardsService(db, choresService),
-      lists: createListsService(db),
+      lists: listsService,
       meals: createMealsService(db),
       kiosk,
       updater,
       rss: createRssService(),
       camera: cameraService,
       birdnet: createBirdNetService(),
-      companion
+      companion,
+      speech
     }
     channelTable = buildChannelTable(services)
     registerIpcHandlers(services, channelTable)
@@ -128,6 +144,7 @@ if (!gotLock) {
     kiosk.start()
     updater.start()
     companion.applySettings()
+    speech.applySettings()
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createMainWindow()

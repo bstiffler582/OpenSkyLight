@@ -22,7 +22,8 @@ const ALLOWED_INVOKE_PREFIXES = [
   'rss:',
   'camera:',
   'companion:',
-  'birdnet:'
+  'birdnet:',
+  'speech:'
 ]
 const PUSH_PREFIX = 'push:'
 

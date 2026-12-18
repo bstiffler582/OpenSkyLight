@@ -1,4 +1,4 @@
-import { app, ipcMain, BrowserWindow } from 'electron'
+import { app, dialog, ipcMain, BrowserWindow } from 'electron'
 import { DateTime } from 'luxon'
 import type { ZodType } from 'zod'
 import { ZodError } from 'zod'
@@ -30,6 +30,7 @@ import { isKioskMode, setKioskMode } from '../window'
 import type { RssService } from '../services/rssService'
 import type { CameraService } from '../services/cameraService'
 import type { BirdNetService } from '../services/birdnetService'
+import type { SpeechService } from '../speech/speechService'
 import type { CompanionServer } from '../companion/companionServer'
 
 export interface Services {
@@ -54,6 +55,7 @@ export interface Services {
   camera: CameraService
   birdnet: BirdNetService
   companion: CompanionServer
+  speech: SpeechService
 }
 
 /**
@@ -85,6 +87,8 @@ const PARENT_GATED: Set<IpcChannel> = new Set([
   'rewards:deny',
   'stars:adjust',
   'screensaver:pickFolder',
+  'speech:pickFolder',
+  'speech:retry',
   'camera:add',
   'camera:remove',
   'companion:issueToken',
@@ -209,6 +213,7 @@ export function buildChannelTable(services: Services): ChannelTable {
     const result = services.settings.set(req.patch)
     if (req.patch.launchOnStartup !== undefined) services.kiosk.setLaunchOnStartup(req.patch.launchOnStartup)
     if (req.patch.companion !== undefined) services.companion.applySettings()
+    if (req.patch.voice !== undefined) services.speech.applySettings()
     return result
   })
 
@@ -318,6 +323,20 @@ export function buildChannelTable(services: Services): ChannelTable {
   handle('kiosk:activity', null, () => services.kiosk.reportActivity())
   handle('kiosk:getMode', null, () => ({ kiosk: isKioskMode() }))
   handle('kiosk:setMode', s.kioskModeSchema, (req) => ({ kiosk: setKioskMode(req.kiosk) }))
+
+  handle('speech:getStatus', null, () => services.speech.getStatus())
+  handle('speech:transcribe', s.speechSchema, async (req) => ({ text: await services.speech.transcribe(req.samples) }))
+  handle('speech:pickFolder', null, async () => {
+    const { voice } = services.settings.getAll()
+    const picked = await dialog.showOpenDialog({ title: 'Choose a speech model folder', properties: ['openDirectory'] })
+    const folder = picked.canceled ? undefined : picked.filePaths[0]
+    if (!folder) return { folder: voice.folder }
+    services.speech.checkFolder(folder)
+    services.settings.set({ voice: { ...voice, model: 'custom', folder } })
+    services.speech.applySettings()
+    return { folder }
+  })
+  handle('speech:retry', null, () => services.speech.applySettings(true))
 
   handle('companion:getStatus', null, () => services.companion.getStatus())
   handle('companion:issueToken', null, () => services.companion.issueToken())

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { AVATAR_FILE_RE } from '../avatar'
 import { parseBirthday } from '../birthdays'
+import { MAX_SPEECH_SECONDS, SPEECH_SAMPLE_RATE } from '../speech'
 
 const isoInstant = z.string().refine((s) => !Number.isNaN(Date.parse(s)), 'invalid ISO datetime')
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'invalid ISO date')
@@ -158,7 +159,14 @@ export const settingsPatchSchema = z.object({
       sleep: z.object({ enabled: z.boolean(), start: z.string(), end: z.string() }).optional(),
       screensaver: z.object({ folder: z.string().nullable(), idleMinutes: z.number().int().min(1).max(120) }).optional(),
       launchOnStartup: z.boolean().optional(),
-      companion: z.object({ enabled: z.boolean(), port: z.number().int().min(1024).max(65535) }).optional()
+      companion: z.object({ enabled: z.boolean(), port: z.number().int().min(1024).max(65535) }).optional(),
+      voice: z
+        .object({
+          enabled: z.boolean(),
+          model: z.enum(['parakeet-ultra', 'moonshine-base', 'custom']),
+          folder: z.string().max(1000).nullable()
+        })
+        .optional()
     })
     .strict()
 })
@@ -251,6 +259,13 @@ export const mealSetSchema = z.object({
   weekday: z.number().int().min(0).max(6),
   slot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
   text: z.string().trim().max(200).nullable()
+})
+
+export const speechSchema = z.object({
+  samples: z
+    .instanceof(Float32Array)
+    // a little over the limit, as the recorder stops a moment late
+    .refine((s) => s.length > 0 && s.length <= (MAX_SPEECH_SECONDS + 5) * SPEECH_SAMPLE_RATE, 'invalid recording')
 })
 
 export const kioskModeSchema = z.object({ kiosk: z.boolean() })

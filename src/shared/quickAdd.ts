@@ -5,7 +5,7 @@
  * never swallowed by accident.
  */
 import type { DateTime } from 'luxon'
-import { parseQuickEvent, type QuickEventDraft } from './quickEvent'
+import { dropSpeechNoise, parseQuickEvent, type QuickEventDraft } from './quickEvent'
 import { parseTimerCommand } from './timer'
 import type { ListKind } from './types'
 
@@ -39,7 +39,7 @@ const AND = '\u0002'
 function normalize(raw: string): string {
   const protect = (_m: string, before: string, inner: string): string =>
     before + inner.trim().replace(/,/g, COMMA).replace(/\sand\s/gi, AND)
-  return raw
+  return dropSpeechNoise(raw)
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/()"([^"]+)"/g, protect)
@@ -49,6 +49,8 @@ function normalize(raw: string): string {
     .replace(/[.!?]+$/, '')
     .replace(/^(?:(?:hey|ok|okay|please|can you|could you|would you|let's)[\s,]+)+/i, '')
     .replace(/[\s,]+please$/i, '')
+    // "add" heard as "at": "at milk to the grocery list"
+    .replace(/^at\s+(?=\D.*\sto\s(?:.*\s)?list$)/i, 'add ')
 }
 
 const restore = (t: string): string => t.replaceAll(COMMA, ',').replaceAll(AND, ' and ')

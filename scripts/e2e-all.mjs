@@ -7,9 +7,9 @@ import { spawnSync } from 'node:child_process'
 
 const ALL = [
   'smoke', 'event-location', 'quick-add', 'day-columns', 'pin', 'ics', 'chores', 'avatar', 'lists', 'home', 'theme', 'news', 'camera',
-  'weather', 'kiosk', 'companion', 'companion-photos', 'birdnet', 'timer'
+  'weather', 'kiosk', 'companion', 'companion-photos', 'birdnet', 'timer', 'voice'
 ]
-const NEEDS_INTERNET = new Set(['weather', 'news'])
+const NEEDS_INTERNET = new Set(['weather', 'news', 'voice'])
 
 const args = process.argv.slice(2)
 const offline = args.includes('--offline')

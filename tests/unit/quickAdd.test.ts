@@ -41,6 +41,16 @@ describe('quick add: list items', () => {
   })
 })
 
+describe('quick add: as speech engines write it', () => {
+  it.each([
+    ['Add milk, eggs and bread to the grocery list. Yeah.', 'groceries', ['Milk', 'Eggs', 'Bread']],
+    ['At milk and eggs to the grocery list.', 'groceries', ['Milk', 'Eggs']],
+    ['Ad call the plumber to the to-do list', 'todo', ['Call the plumber']]
+  ])('%s', (text, listId, items) => {
+    expect(parse(text)).toMatchObject({ kind: 'addItems', listId, items })
+  })
+})
+
 describe('quick add: new lists', () => {
   it.each([
     ['create a new shopping list with ketchup, mustard and pickles', 'Shopping', 'grocery', ['Ketchup', 'Mustard', 'Pickles']],

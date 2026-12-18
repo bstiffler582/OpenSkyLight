@@ -315,3 +315,40 @@ describe('quick event: repeats', () => {
     expect(parse(phrase)).toMatchObject({ title: 'Piano', recurrence, date, check: [] })
   })
 })
+
+describe('quick event: as speech engines write it', () => {
+  it.each([
+    ['Vet appointment Monday at 11.45 a.m.', t(11, 45), t(12, 45)],
+    ['Vet appointment Monday from 9.30 to 10.30am', t(9, 30), t(10, 30)],
+    ['School concert Thursday from 6.30 pm to 8 pm', t(18, 30), t(20)],
+    ['Vet appointment Monday at eleven: forty five am', t(11, 45), t(12, 45)],
+    ['Vet appointment Monday at 9 30 a.m. Yeah.', t(9, 30), t(10, 30)]
+  ])('reads the time in "%s"', (text, startMin, endMin) => {
+    expect(parse(text)).toMatchObject({ startMin, endMin, location: '', check: [] })
+  })
+
+  it.each([
+    ["At James's School concert next Thursday from 6:30 p.m. to 8 pm.", 'School concert', ['james'], ''],
+    ['At a birthday party for Emma on the 21st at noon.', 'Birthday party', ['emma'], ''],
+    ['At a dinner event with Tim and Sue tomorrow at 8 p.m.', 'Dinner with Tim and Sue', [], ''],
+    ["At Tommy's baseball practice Saturday at 9:30 a.m. at Riverside Park.", 'Baseball practice', ['tommy'], 'Riverside Park']
+  ])('takes "at" as "add" in "%s"', (text, title, personIds, location) => {
+    expect(parse(text)).toMatchObject({ title, personIds, location, text })
+  })
+
+  it.each([
+    ['At 5pm dinner with Bob on Friday', 'Dinner with Bob', t(17), ''],
+    ['At 8 with Bob on Friday', 'With Bob', t(8), ''],
+    ['At noon lunch with Bob on Friday', 'Lunch with Bob', t(12), ''],
+    ['Dinner at the lake house Friday at 6pm', 'Dinner', t(18), 'The lake house'],
+    ['Meet Bob at 6pm Friday at Riverside Park', 'Meet Bob', t(18), 'Riverside Park']
+  ])('keeps "at" for times and places in "%s"', (text, title, startMin, location) => {
+    expect(parse(text)).toMatchObject({ title, startMin, location })
+  })
+  it('keeps a place said first', () => {
+    expect(parse('At Riverside Park on Saturday baseball practice at 9am')).toMatchObject({
+      title: 'Baseball practice',
+      location: 'Riverside Park'
+    })
+  })
+})
