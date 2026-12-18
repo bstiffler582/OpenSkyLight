@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { DateTime } from 'luxon'
 import type { EditScope, EventPatch, OccurrenceDto, RecurrenceInput } from '@shared/types'
 import { describeRecurrence } from '@shared/recurrence/build'
 import { PRESS_EVENT_MINUTES } from '@shared/calendarLayout'
+import type { QuickEventCheck } from '@shared/quickEvent'
 import { useCalendars, useEventDetail, useEventMutations, usePeople, useSettings } from '../../api/hooks'
 import { useUi, ZONE, type EditorState } from '../../stores/uiStore'
 import { BigButton, Dialog, FieldLabel, Sheet, Toggle } from '../../components/ui'
@@ -10,6 +11,7 @@ import { OskInput } from '../../components/Osk'
 import { DateField, TimeField } from '../../components/DateTimePickers'
 import { textOn } from '../../lib/format'
 import { PersonAvatar } from '../../components/PersonAvatar'
+import { useToasts } from '../../stores/toastStore'
 import { useWeekStartsOn } from './useCalendarData'
 
 const WEEKDAY_SHORT = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -25,6 +27,23 @@ interface FormState {
   endMin: number
   location: string
   recurrence: RecurrenceInput | null
+}
+
+/** Changing any of these settles the matching "check this" marker. */
+const CHECK_FIELDS: Record<QuickEventCheck, (keyof FormState)[]> = {
+  title: ['title'],
+  date: ['date'],
+  time: ['startMin', 'endMin', 'allDay']
+}
+
+/** Points out a field that a quick-add sentence left out or that was guessed. */
+function CheckThis({ on, note, children }: { on: boolean; note: string; children: ReactNode }) {
+  return (
+    <div data-check={on || undefined} className={on ? 'rounded-lg outline-2 outline-offset-8 outline-ember' : ''}>
+      {children}
+      {on && <p className="mt-1.5 text-sm font-bold text-ember-deep">{note}</p>}
+    </div>
+  )
 }
 
 function occurrenceToForm(occ: OccurrenceDto, location: string, recurrence: RecurrenceInput | null): FormState {
@@ -74,12 +93,19 @@ function EditorSheet({ editor, onClose }: { editor: Exclude<EditorState, { mode:
   const mutations = useEventMutations()
 
   const occ = editor.mode === 'edit' ? editor.occurrence : null
+  const draft = editor.mode === 'create' ? editor.draft : undefined
+  const openQuickAdd = useUi((s) => s.openQuickAdd)
   const { data: detail } = useEventDetail(occ?.eventId ?? null)
   const writableCalendars = calendars.filter((c) => !c.readOnly)
 
   const initial: FormState | null = useMemo(() => {
     if (editor.mode === 'create') {
       if (writableCalendars.length === 0) return null
+      if (editor.draft) {
+        const { title, personIds, allDay, date, endDate, startMin, endMin, location, recurrence } = editor.draft
+        const calendarId = writableCalendars[0].id
+        return { title, calendarId, personIds, allDay, date, endDate, startMin, endMin, location, recurrence }
+      }
       return {
         title: '',
         calendarId: writableCalendars[0].id,
@@ -101,12 +127,16 @@ function EditorSheet({ editor, onClose }: { editor: Exclude<EditorState, { mode:
   const [form, setForm] = useState<FormState | null>(null)
   const [scopeAsk, setScopeAsk] = useState<'save' | 'delete' | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [checks, setChecks] = useState<QuickEventCheck[]>(draft?.check ?? [])
   const state = form ?? initial
 
   if (!state) {
     return <Sheet open onClose={onClose} title={editor.mode === 'create' ? 'New event' : 'Edit event'} children={<div className="h-40" />} />
   }
-  const patch = (p: Partial<FormState>): void => setForm({ ...state, ...p })
+  const patch = (p: Partial<FormState>): void => {
+    setForm({ ...state, ...p })
+    if (checks.length > 0) setChecks(checks.filter((c) => !CHECK_FIELDS[c].some((field) => field in p)))
+  }
 
   const isRecurringSeries = occ?.isRecurring ?? false
   const recurrenceChanged = JSON.stringify(state.recurrence) !== JSON.stringify(initial?.recurrence ?? null)
@@ -145,6 +175,15 @@ function EditorSheet({ editor, onClose }: { editor: Exclude<EditorState, { mode:
     return changes
   }
 
+  /** A sentence can land on any day, so say where the event went and take the calendar there. */
+  const showCreated = (): void => {
+    onClose()
+    const day = DateTime.fromISO(state.date, { zone: ZONE }).toFormat('ccc, LLL d')
+    useToasts.getState().push(`Added “${state.title.trim()}” on ${day}`)
+    const { view, setFocusedDate } = useUi.getState()
+    if (view === 'day' || view === 'week' || view === 'month' || view === 'agenda') setFocusedDate(state.date)
+  }
+
   const save = (scope: EditScope = 'all'): void => {
     if (editor.mode === 'create') {
       const t = formTimes(state)
@@ -160,7 +199,7 @@ function EditorSheet({ editor, onClose }: { editor: Exclude<EditorState, { mode:
           personIds: state.personIds,
           recurrence: state.recurrence
         },
-        { onSuccess: onClose }
+        { onSuccess: draft ? showCreated : onClose }
       )
       return
     }
@@ -213,12 +252,28 @@ function EditorSheet({ editor, onClose }: { editor: Exclude<EditorState, { mode:
   return (
     <Sheet open onClose={onClose} title={editor.mode === 'create' ? 'New event' : 'Edit event'} wide>
       <div className="flex flex-col gap-5 pb-2">
-        <OskInput
-          value={state.title}
-          onChange={(title) => patch({ title })}
-          placeholder="What's happening?"
-          autoFocus={editor.mode === 'create'}
-        />
+        {draft && (
+          <div className="flex items-center gap-3 rounded-2xl bg-paper-deep/60 py-2 pr-2 pl-4">
+            <span className="min-w-0 flex-1 text-base font-semibold text-ink-soft">“{draft.text}”</span>
+            <button
+              type="button"
+              onClick={() => openQuickAdd(draft.text)}
+              className="pressable min-h-11 shrink-0 rounded-full border-2 border-line bg-card px-4 text-sm font-bold text-ink-soft"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        <CheckThis on={checks.includes('title')} note="What should this be called?">
+          <OskInput
+            value={state.title}
+            onChange={(title) => patch({ title })}
+            placeholder="What's happening?"
+            // a filled-in draft is for checking: the keyboard would cover it
+            autoFocus={editor.mode === 'create' && !draft?.title}
+          />
+        </CheckThis>
 
         {people.length > 0 && (
           <div>
@@ -254,7 +309,9 @@ function EditorSheet({ editor, onClose }: { editor: Exclude<EditorState, { mode:
         )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto]">
-          <DateField label={state.allDay ? 'First day' : 'Date'} value={state.date} weekStartsOn={weekStartsOn} onChange={(date) => patch({ date, endDate: state.endDate < date ? date : state.endDate })} />
+          <CheckThis on={checks.includes('date')} note="Is this the right day?">
+            <DateField label={state.allDay ? 'First day' : 'Date'} value={state.date} weekStartsOn={weekStartsOn} onChange={(date) => patch({ date, endDate: state.endDate < date ? date : state.endDate })} />
+          </CheckThis>
           <div className="flex items-end gap-3 pb-1">
             <div>
               <FieldLabel>All day</FieldLabel>
@@ -266,18 +323,20 @@ function EditorSheet({ editor, onClose }: { editor: Exclude<EditorState, { mode:
         {state.allDay ? (
           <DateField label="Last day" value={state.endDate} weekStartsOn={weekStartsOn} onChange={(endDate) => patch({ endDate })} />
         ) : (
-          <div className="grid grid-cols-2 gap-4">
-            <TimeField
-              label="Starts"
-              minutes={state.startMin}
-              timeFormat={timeFormat}
-              onChange={(startMin) => {
-                const duration = state.endMin - state.startMin
-                patch({ startMin, endMin: Math.min(startMin + Math.max(duration, 15), 24 * 60 - 5) })
-              }}
-            />
-            <TimeField label="Ends" minutes={state.endMin} timeFormat={timeFormat} onChange={(endMin) => patch({ endMin })} />
-          </div>
+          <CheckThis on={checks.includes('time')} note="Is this the right time?">
+            <div className="grid grid-cols-2 gap-4">
+              <TimeField
+                label="Starts"
+                minutes={state.startMin}
+                timeFormat={timeFormat}
+                onChange={(startMin) => {
+                  const duration = state.endMin - state.startMin
+                  patch({ startMin, endMin: Math.min(startMin + Math.max(duration, 15), 24 * 60 - 5) })
+                }}
+              />
+              <TimeField label="Ends" minutes={state.endMin} timeFormat={timeFormat} onChange={(endMin) => patch({ endMin })} />
+            </div>
+          </CheckThis>
         )}
 
         <div>

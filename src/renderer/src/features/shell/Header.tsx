@@ -3,7 +3,7 @@ import { DateTime } from 'luxon'
 import { usePeople, useSettings } from '../../api/hooks'
 import { useUi, ZONE } from '../../stores/uiStore'
 import { SegmentedControl, IconButton } from '../../components/ui'
-import { ChevronLeftIcon, ChevronRightIcon, GearIcon, PlusIcon } from '../../components/icons'
+import { ChevronLeftIcon, ChevronRightIcon, GearIcon, MicIcon, PlusIcon } from '../../components/icons'
 import { WeatherButton } from '../weather/WeatherHeader'
 import { PersonAvatar } from '../../components/PersonAvatar'
 import type { CalendarViewKind } from '@shared/types'
@@ -144,14 +144,25 @@ export function Header() {
 
 export function Fab() {
   const openCreate = useUi((s) => s.openCreate)
+  const openQuickAdd = useUi((s) => s.openQuickAdd)
   return (
-    <button
-      type="button"
-      aria-label="Add event"
-      onClick={() => openCreate()}
-      className="pressable fixed right-7 bottom-7 z-30 flex h-18 w-18 items-center justify-center rounded-full bg-ember text-white shadow-float hover:bg-ember-deep"
-    >
-      <PlusIcon size={32} />
-    </button>
+    <div className="fixed right-7 bottom-7 z-30 flex flex-col items-center gap-3">
+      <button
+        type="button"
+        aria-label="Quick add"
+        onClick={() => openQuickAdd()}
+        className="pressable flex h-14 w-14 items-center justify-center rounded-full bg-card text-ember-deep shadow-float"
+      >
+        <MicIcon size={26} />
+      </button>
+      <button
+        type="button"
+        aria-label="Add event"
+        onClick={() => openCreate()}
+        className="pressable flex h-18 w-18 items-center justify-center rounded-full bg-ember text-white shadow-float hover:bg-ember-deep"
+      >
+        <PlusIcon size={32} />
+      </button>
+    </div>
   )
 }

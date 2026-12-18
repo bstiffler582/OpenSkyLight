@@ -13,6 +13,7 @@ import { AgendaView } from './features/calendar/AgendaView'
 import { ChoresView } from './features/chores/ChoresView'
 import { ListsView } from './features/lists/ListsView'
 import { EventEditor } from './features/calendar/EventEditor'
+import { QuickAdd } from './features/calendar/QuickAdd'
 import { SettingsSheet } from './features/settings/SettingsSheet'
 import { KioskOverlays } from './features/kiosk/KioskOverlays'
 import { QuitPrompt } from './features/kiosk/QuitPrompt'
@@ -54,6 +55,7 @@ export default function App() {
       </main>
       {view !== 'chores' && view !== 'lists' && view !== 'home' && <Fab />}
       <EventEditor />
+      <QuickAdd />
       <SettingsSheet />
       <OskTray />
       <Toasts />
