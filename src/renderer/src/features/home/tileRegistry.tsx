@@ -94,7 +94,7 @@ export const TILE_REGISTRY: Record<HomeTileType, TileMeta> = {
   },
   timer: {
     label: 'Timers',
-    description: 'Countdown timers — set by tap or voice',
+    description: 'Countdown timers — tap a preset to start',
     component: TimerTile
   }
 }

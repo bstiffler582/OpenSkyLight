@@ -10,6 +10,9 @@ const electronMock = vi.hoisted(() => ({
 }))
 vi.mock('electron', () => electronMock)
 
+const panelMock = vi.hoisted(() => ({ panelOff: vi.fn(), panelOn: vi.fn() }))
+vi.mock('../../src/main/kiosk/linuxDisplay', () => panelMock)
+
 import { createKiosk } from '../../src/main/kiosk/kiosk'
 import { createActivityThrottle } from '../../src/shared/activityThrottle'
 
@@ -62,6 +65,37 @@ describe('kiosk idle detection', () => {
     vi.advanceTimersByTime(5_000)
     expect(states()).toEqual(['screensaver'])
     expect(electronMock.powerMonitor.getSystemIdleTime).toHaveBeenCalled()
+    kiosk.stop()
+  })
+})
+
+describe('waking during the sleep window', () => {
+  it('on Linux keeps the panel on while in use and turns it off after 5 idle minutes', () => {
+    setPlatform('linux')
+    vi.setSystemTime(new Date(2026, 0, 5, 22, 0))
+    const kiosk = createKiosk({
+      settings: {
+        getAll: () => ({
+          screensaver: { folder: null, idleMinutes: 10 },
+          sleep: { enabled: true, start: '21:30', end: '06:30' }
+        })
+      } as never,
+      broadcast: vi.fn()
+    })
+    kiosk.start()
+    vi.advanceTimersByTime(5_000)
+    expect(panelMock.panelOff).toHaveBeenCalledTimes(1)
+
+    // wake, then keep using it for 12 minutes
+    for (let i = 0; i < 4; i++) {
+      kiosk.reportActivity()
+      vi.advanceTimersByTime(4 * 60_000)
+    }
+    expect(panelMock.panelOn).toHaveBeenCalledTimes(1)
+    expect(panelMock.panelOff).toHaveBeenCalledTimes(1)
+
+    vi.advanceTimersByTime(60_000)
+    expect(panelMock.panelOff).toHaveBeenCalledTimes(2)
     kiosk.stop()
   })
 })

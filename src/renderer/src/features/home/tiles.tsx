@@ -388,7 +388,7 @@ export function TimerTile({ compact }: TileProps) {
 
       {timers.length === 0 ? (
         <div className="flex flex-1 items-center justify-center px-2 text-center text-sm font-bold text-ink-faint">
-          Tap a preset, or say “set a timer for 5 minutes”
+          Tap a preset to start a timer
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">

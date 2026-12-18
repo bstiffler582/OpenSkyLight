@@ -69,11 +69,21 @@ try {
     { start, end }
   )
   await page.waitForSelector('.z-\\[90\\]', { timeout: 15000 }) // poller runs every 5s
-  // tap to wake
+  // tap to wake (fake clock from here, so the 5 idle minutes can be skipped)
+  await page.clock.install()
   await page.mouse.click(640, 400)
   await page.waitForSelector('.z-\\[90\\]', { state: 'detached', timeout: 5000 })
 
-  console.log('KIOSK E2E PASS: photos served + screensaver shown + sleep window + tap-to-wake')
+  // using the app keeps it awake past 5 minutes; 5 idle minutes bring sleep back
+  for (let i = 0; i < 2; i++) {
+    await page.clock.runFor(4 * 60_000)
+    await page.keyboard.press('Shift')
+  }
+  if (await page.locator('.z-\\[90\\]').count()) throw new Error('sleep layer came back while in use')
+  await page.clock.runFor(5 * 60_000 + 1000)
+  await page.waitForSelector('.z-\\[90\\]', { timeout: 5000 })
+
+  console.log('KIOSK E2E PASS: photos served + screensaver shown + sleep window + tap-to-wake + stays awake in use')
 } finally {
   await app.close()
   rmSync(userData, { recursive: true, force: true })

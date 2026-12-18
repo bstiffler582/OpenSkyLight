@@ -11,7 +11,7 @@ import { panelOff, panelOn } from './linuxDisplay'
 
 const IDLE_POLL_MS = 5_000
 const SLEEP_POLL_MS = 5_000
-/** Matches the renderer's tap-to-wake override during the sleep window. */
+/** Matches the renderer: after a tap-to-wake, sleep returns once idle for this long. */
 const WAKE_OVERRIDE_MS = 5 * 60 * 1000
 
 export function createKiosk(deps: { settings: SettingsService; broadcast: (ch: string, p: unknown) => void }) {
@@ -36,8 +36,9 @@ export function createKiosk(deps: { settings: SettingsService; broadcast: (ch: s
 
   function reportActivity(): void {
     lastActivity = Date.now()
-    if (sleeping && panelIsOff) {
+    if (sleeping) {
       setPanel(false)
+      // every report restarts the countdown, so the panel stays on while in use
       if (reSleepTimer) clearTimeout(reSleepTimer)
       reSleepTimer = setTimeout(() => sleeping && setPanel(true), WAKE_OVERRIDE_MS)
     }

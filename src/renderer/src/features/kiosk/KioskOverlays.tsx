@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { DateTime } from 'luxon'
 import { useQuery } from '@tanstack/react-query'
 import { ipcInvoke } from '../../api/client'
 import { useSettings } from '../../api/hooks'
 import { ZONE } from '../../stores/uiStore'
 import { useKioskState } from '../../stores/kioskStore'
-import { useActivityReporter } from './activityReporter'
+import { onUserActivity, useActivityReporter } from './activityReporter'
 import { shuffled } from '@shared/shuffle'
 
+/** After a tap-to-wake, the sleep layer returns once there's been no input for this long. */
 const WAKE_OVERRIDE_MS = 5 * 60 * 1000
 const SLIDE_MS = 12_000
 const WAKE_SHIELD_MS = 500
@@ -94,7 +95,6 @@ export function KioskOverlays() {
   const [screensaver, setScreensaver] = useState(false)
   const [sleeping, setSleeping] = useState(false)
   const [awakeOverride, setAwakeOverride] = useState(false)
-  const overrideTimer = useRef<number | null>(null)
   const setCovered = useKioskState((s) => s.setCovered)
   useActivityReporter()
 
@@ -114,7 +114,6 @@ export function KioskOverlays() {
       if (!isSleeping) {
         // window ended naturally — clear any tap-to-wake override
         setAwakeOverride(false)
-        if (overrideTimer.current) window.clearTimeout(overrideTimer.current)
       }
     })
     return () => {
@@ -123,17 +122,23 @@ export function KioskOverlays() {
     }
   }, [])
 
-  if (sleeping && !awakeOverride) {
-    return (
-      <SleepOverlay
-        onWake={() => {
-          setAwakeOverride(true)
-          if (overrideTimer.current) window.clearTimeout(overrideTimer.current)
-          overrideTimer.current = window.setTimeout(() => setAwakeOverride(false), WAKE_OVERRIDE_MS)
-        }}
-      />
-    )
-  }
+  // woken during the sleep window: stay awake while in use, go dark again once idle
+  useEffect(() => {
+    if (!awakeOverride) return
+    let timer: number
+    const restart = (): void => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => setAwakeOverride(false), WAKE_OVERRIDE_MS)
+    }
+    restart()
+    const off = onUserActivity(restart)
+    return () => {
+      off()
+      window.clearTimeout(timer)
+    }
+  }, [awakeOverride])
+
+  if (sleeping && !awakeOverride) return <SleepOverlay onWake={() => setAwakeOverride(true)} />
   if (screensaver) return <ScreensaverOverlay onDismiss={() => setScreensaver(false)} />
   return null
 }
