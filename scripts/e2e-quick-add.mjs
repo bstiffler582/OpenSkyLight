@@ -5,6 +5,9 @@ import { launchApp, newUserData, cleanupUserData } from './e2e-lib.mjs'
 
 const userData = newUserData('osl-quick-add-')
 const { app, page } = await launchApp({ userData })
+// a 1280-wide display, the smallest supported; on a smaller screen (GitHub's
+// Windows machines) the window itself comes out narrower
+await page.setViewportSize({ width: 1264, height: 761 })
 
 const expect = (got, want, what) => {
   if (JSON.stringify(got) !== JSON.stringify(want))
