@@ -5,10 +5,10 @@ import { pathToFileURL } from 'node:url'
 import { DateTime } from 'luxon'
 import type { SettingsService } from '../services/settingsService'
 import { isInSleepWindow } from '@shared/sleepWindow'
+import { PHOTO_EXTENSIONS } from '@shared/photos'
 import { isLinuxAutostartEnabled, setLinuxAutostart } from './linuxAutostart'
 import { panelOff, panelOn } from './linuxDisplay'
 
-const PHOTO_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp'])
 const IDLE_POLL_MS = 5_000
 const SLEEP_POLL_MS = 5_000
 /** Matches the renderer's tap-to-wake override during the sleep window. */

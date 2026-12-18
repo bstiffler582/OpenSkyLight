@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { DateTime } from 'luxon'
 import { useQuery } from '@tanstack/react-query'
 import { ipcInvoke } from '../../api/client'
@@ -6,6 +6,7 @@ import { useSettings } from '../../api/hooks'
 import { ZONE } from '../../stores/uiStore'
 import { useKioskState } from '../../stores/kioskStore'
 import { useActivityReporter } from './activityReporter'
+import { shuffled } from '@shared/shuffle'
 
 const WAKE_OVERRIDE_MS = 5 * 60 * 1000
 const SLIDE_MS = 12_000
@@ -20,12 +21,18 @@ function useClock(): DateTime {
   return now
 }
 
+const NO_PHOTOS: string[] = []
+
 function ScreensaverOverlay({ onDismiss }: { onDismiss: () => void }) {
-  const { data: photos = [] } = useQuery({
+  const { data: listed = NO_PHOTOS } = useQuery({
     queryKey: ['screensaverPhotos'],
     queryFn: () => ipcInvoke('screensaver:listPhotos', undefined),
     staleTime: 60_000
   })
+  // a new random order each time the screensaver starts (this overlay mounts
+  // then); a refetch that finds the same photos keeps the order, since react-query
+  // hands back the same array
+  const photos = useMemo(() => shuffled(listed), [listed])
   const { data: settings } = useSettings()
   const [index, setIndex] = useState(0)
   const now = useClock()

@@ -142,9 +142,16 @@ can do most day-to-day admin, not just lists and meals:
   one, this and following, or all of them. Events on read-only calendars open
   but can't be changed.
 - **Meals**: edit the weekly plan, Sunday to Saturday.
+- **Photos**: send photos from the phone to the display's screensaver. Tap
+  **Add photos**, pick one or more, and they are copied into the photo folder
+  chosen on the display (Settings → Photo screensaver), so that folder has to be
+  set first. They appear the next time the screensaver starts. Photos with the
+  same name are kept side by side ("image (2).jpg"), never replaced. JPEG, PNG,
+  WebP, GIF and BMP files up to 40 MB are accepted; iPhones normally convert
+  HEIC photos to JPEG when sending them.
 
-The tabs along the bottom are Agenda, Stars, Lists and Meals, in that order,
-and the app opens on Agenda.
+The tabs along the bottom are Agenda, Stars, Lists, Meals and Photos, in that
+order, and the app opens on Agenda.
 
 Pairing a phone still needs the parent PIN, so a paired phone counts as a parent
 and these changes don't ask for the PIN again. It still can't change the
@@ -222,6 +229,9 @@ With the 24-hour clock there are hours 00–23 and no am/pm column.
   and a normal window right away. It's parent-only and lasts until the app
   restarts, so a reboot always comes back in kiosk mode.
 - The default screen can now be **Month**, as well as Home or Week.
+- The **screensaver** shows its photos in a new random order each time it
+  starts, instead of alphabetically from the same first photo. The Home
+  screen's photo tile is shuffled too.
 - Times are written without a space before am/pm ("9:30am" instead of
   "9:30 am") everywhere they appear.
 - The General tab in Settings uses the full width of the sheet.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { DateTime } from 'luxon'
 import { useQuery } from '@tanstack/react-query'
 import mpegts from 'mpegts.js'
@@ -23,6 +23,7 @@ import { weatherIcon } from '../weather/WeatherHeader'
 import { SLOT_META, useWeeklyMeals } from '../meals/Meals'
 import { ZONE } from '../../stores/uiStore'
 import { formatTime } from '../../lib/format'
+import { shuffled } from '@shared/shuffle'
 import { PersonAvatar } from '../../components/PersonAvatar'
 import { occurrenceColor } from '../../lib/colors'
 import { CheckIcon } from '../../components/icons'
@@ -590,12 +591,16 @@ export function CameraTile({ tile }: TileProps) {
   )
 }
 
+const NO_PHOTOS: string[] = []
+
 export function PhotoTile({ tile }: TileProps) {
-  const { data: photos = [] } = useQuery({
+  const { data: listed = NO_PHOTOS } = useQuery({
     queryKey: ['screensaverPhotos'],
     queryFn: () => ipcInvoke('screensaver:listPhotos', undefined),
     staleTime: 60_000
   })
+  // random order, like the screensaver; each photo tile gets its own
+  const photos = useMemo(() => shuffled(listed), [listed])
   const [index, setIndex] = useState(0)
   useEffect(() => {
     if (photos.length < 2) return

@@ -6,6 +6,7 @@ import { COMPANION_CHANNELS } from '@shared/ipc/companionChannels'
 import type { SettingsService } from '../services/settingsService'
 import type { CompanionTokens } from './companionTokens'
 import { pickLanAddresses } from './lanAddress'
+import { countPhotos, MAX_PHOTO_BYTES, PhotoRejected, savePhoto } from './photoUpload'
 
 const MAX_BODY_BYTES = 64 * 1024
 const AUTH_FAIL_LIMIT = 30 // failures per IP per minute → 429
@@ -69,47 +70,56 @@ export function createCompanionServer(deps: CompanionServerDeps) {
     res.end(payload)
   }
 
-  function readBody(req: IncomingMessage): Promise<string | null> {
+  /**
+   * The body, or null when it is bigger than maxBytes or the upload broke off.
+   * An oversized body is read to the end and thrown away rather than cut off,
+   * so the client gets the 413 instead of a reset connection. Only paired
+   * clients get this far, and the server's request timeout still applies.
+   */
+  function readBody(req: IncomingMessage, maxBytes: number): Promise<Buffer | null> {
     return new Promise((resolve) => {
       let size = 0
-      const chunks: Buffer[] = []
+      let chunks: Buffer[] | null = []
       req.on('data', (chunk: Buffer) => {
         size += chunk.length
-        if (size > MAX_BODY_BYTES) {
-          resolve(null)
-          req.destroy()
-          return
-        }
-        chunks.push(chunk)
+        if (size > maxBytes) chunks = null
+        chunks?.push(chunk)
       })
-      req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+      req.on('end', () => resolve(chunks ? Buffer.concat(chunks) : null))
       req.on('error', () => resolve(null))
     })
   }
 
-  async function handleRpc(req: IncomingMessage, res: ServerResponse, channelRaw: string): Promise<void> {
+  /** Checks the bearer token; on failure sends the 401/429 and returns false. */
+  function authorize(req: IncomingMessage, res: ServerResponse): boolean {
     const ip = req.socket.remoteAddress ?? 'unknown'
     if (rateLimited(ip)) {
       sendJson(res, 429, { ok: false, error: { code: 'RATE_LIMITED', message: 'Too many attempts — wait a minute' } })
-      return
+      return false
     }
     const auth = req.headers.authorization ?? ''
     const token = auth.startsWith('Bearer ') ? auth.slice(7) : ''
     if (!deps.tokens.verify(token)) {
       recordAuthFail(ip)
       sendJson(res, 401, { ok: false, error: { code: 'UNAUTHORIZED', message: 'Not paired — scan the QR code on the kiosk' } })
-      return
+      return false
     }
+    return true
+  }
+
+  async function handleRpc(req: IncomingMessage, res: ServerResponse, channelRaw: string): Promise<void> {
+    if (!authorize(req, res)) return
     const channel = decodeURIComponent(channelRaw) as IpcChannel
     if (!COMPANION_CHANNELS.has(channel)) {
       sendJson(res, 404, { ok: false, error: { code: 'NOT_FOUND', message: 'Unknown channel' } })
       return
     }
-    const body = await readBody(req)
-    if (body === null) {
+    const raw = await readBody(req, MAX_BODY_BYTES)
+    if (raw === null) {
       sendJson(res, 413, { ok: false, error: { code: 'TOO_LARGE', message: 'Request too large' } })
       return
     }
+    const body = raw.toString('utf8')
     let payload: unknown
     try {
       payload = body.trim() === '' ? undefined : JSON.parse(body)
@@ -119,6 +129,57 @@ export function createCompanionServer(deps: CompanionServerDeps) {
     }
     const result = await deps.dispatch(channel, payload)
     sendJson(res, 200, result)
+  }
+
+  /**
+   * GET /api/photos: whether the display has a screensaver folder and how many
+   * photos are in it. POST /api/photos: the raw image file as the body, its
+   * name (URI-encoded) in X-Photo-Name; it is saved into that folder. Not an
+   * RPC channel: photos are far bigger than the JSON body limit.
+   */
+  async function handlePhotos(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (req.method !== 'GET' && req.method !== 'POST') {
+      sendJson(res, 405, { ok: false, error: { code: 'METHOD', message: 'GET or POST only' } })
+      return
+    }
+    if (!authorize(req, res)) return
+    const folder = deps.settings.getAll().screensaver.folder
+
+    if (req.method === 'GET') {
+      const count = folder ? await countPhotos(folder).catch(() => null) : null
+      sendJson(res, 200, { ok: true, data: { hasFolder: count !== null, count: count ?? 0 } })
+      return
+    }
+
+    const data = await readBody(req, MAX_PHOTO_BYTES)
+    if (data === null) {
+      sendJson(res, 413, { ok: false, error: { code: 'TOO_LARGE', message: 'Photo is larger than 40 MB' } })
+      return
+    }
+    if (!folder) {
+      sendJson(res, 409, {
+        ok: false,
+        error: { code: 'NO_FOLDER', message: 'Choose a photo folder on the display first (Settings → Photo screensaver)' }
+      })
+      return
+    }
+    let rawName = 'photo'
+    try {
+      rawName = decodeURIComponent(String(req.headers['x-photo-name'] ?? 'photo'))
+    } catch {
+      // a malformed name just falls back to "photo"
+    }
+    try {
+      const name = await savePhoto(folder, rawName, data)
+      sendJson(res, 200, { ok: true, data: { name } })
+    } catch (err) {
+      if (err instanceof PhotoRejected) {
+        sendJson(res, 415, { ok: false, error: { code: 'INVALID', message: err.message } })
+      } else {
+        console.error('[companion] photo upload failed:', err)
+        sendJson(res, 500, { ok: false, error: { code: 'SAVE_FAILED', message: 'The display could not save the photo' } })
+      }
+    }
   }
 
   async function serveStatic(res: ServerResponse, urlPath: string): Promise<void> {
@@ -153,7 +214,7 @@ export function createCompanionServer(deps: CompanionServerDeps) {
     if (ext === '.html') {
       headers['Cache-Control'] = 'no-store'
       headers['Content-Security-Policy'] =
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'"
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'"
     } else if (clean.includes('assets')) {
       headers['Cache-Control'] = 'public, max-age=31536000, immutable' // vite hashes asset names
     } else {
@@ -176,6 +237,10 @@ export function createCompanionServer(deps: CompanionServerDeps) {
         return
       }
       void handleRpc(req, res, rpcMatch[1])
+      return
+    }
+    if (url === '/api/photos') {
+      void handlePhotos(req, res)
       return
     }
     if (url.startsWith('/api/')) {

@@ -58,3 +58,47 @@ export async function rpc<K extends IpcChannel>(
   if (!json.ok) throw new RpcError(json.error.code, json.error.message)
   return json.data
 }
+
+/** GET/POST /api/photos: plain fetch, since photos are too big for the JSON RPC channel. */
+async function photosRequest<T>(init: RequestInit): Promise<T> {
+  const res = await fetch('/api/photos', {
+    ...init,
+    headers: { ...init.headers, Authorization: `Bearer ${getToken() ?? ''}` }
+  })
+  if (res.status === 401) {
+    clearToken()
+    onUnauthorized()
+    throw new RpcError('UNAUTHORIZED', 'Not paired')
+  }
+  let json: IpcResult<T>
+  try {
+    json = (await res.json()) as IpcResult<T>
+  } catch {
+    throw new RpcError('FAILED', `Upload failed (${res.status})`)
+  }
+  if (!json.ok) throw new RpcError(json.error.code, json.error.message)
+  return json.data
+}
+
+export interface PhotoFolderStatus {
+  hasFolder: boolean
+  count: number
+}
+
+export function getPhotoStatus(): Promise<PhotoFolderStatus> {
+  return photosRequest({ method: 'GET' })
+}
+
+/** Sends one image file to the display's screensaver folder; returns the name it was saved as. */
+export async function uploadPhoto(file: File): Promise<{ name: string }> {
+  // the display refuses these too (MAX_PHOTO_BYTES); checking here saves sending them
+  if (file.size > 40 * 1024 * 1024) throw new RpcError('TOO_LARGE', 'Photo is larger than 40 MB')
+  return photosRequest({
+    method: 'POST',
+    headers: {
+      'Content-Type': file.type || 'application/octet-stream',
+      'X-Photo-Name': encodeURIComponent(file.name)
+    },
+    body: file
+  })
+}

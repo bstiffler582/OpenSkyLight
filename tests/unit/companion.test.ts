@@ -1,21 +1,22 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type os from 'node:os'
 import { createCompanionTokens } from '../../src/main/companion/companionTokens'
 import { pickLanAddresses } from '../../src/main/companion/lanAddress'
 import { createCompanionServer, type CompanionServer } from '../../src/main/companion/companionServer'
+import { MAX_PHOTO_BYTES } from '../../src/main/companion/photoUpload'
 import type { SettingsService } from '../../src/main/services/settingsService'
 import type { IpcResult } from '../../src/shared/ipc/contract'
 
-function settingsStub(companion = { enabled: true, port: 0 }): SettingsService {
+function settingsStub(companion = { enabled: true, port: 0 }, photoFolder: string | null = null): SettingsService {
   const store = new Map<string, string>()
   return {
     getRaw: (key: string) => store.get(key) ?? null,
     setRaw: (key: string, value: string) => void store.set(key, value),
     deleteRaw: (key: string) => void store.delete(key),
-    getAll: () => ({ companion }) as never,
+    getAll: () => ({ companion, screensaver: { folder: photoFolder } }) as never,
     set: () => ({}) as never
   } as SettingsService
 }
@@ -110,20 +111,27 @@ describe('pickLanAddresses', () => {
 describe('companionServer', () => {
   let server: CompanionServer | null = null
   let staticRoot: string | null = null
+  let photoFolder: string | null = null
   afterEach(() => {
     server?.stop()
     server = null
     if (staticRoot) rmSync(staticRoot, { recursive: true, force: true })
     staticRoot = null
+    if (photoFolder) rmSync(photoFolder, { recursive: true, force: true })
+    photoFolder = null
   })
 
   /** Boot a real server on an OS-assigned port with a stub dispatcher. */
-  async function boot(dispatchImpl?: (channel: string, payload: unknown) => Promise<IpcResult<unknown>>) {
+  async function boot(
+    dispatchImpl?: (channel: string, payload: unknown) => Promise<IpcResult<unknown>>,
+    opts: { withPhotoFolder?: boolean } = {}
+  ) {
     staticRoot = mkdtempSync(join(tmpdir(), 'osl-companion-'))
     writeFileSync(join(staticRoot, 'index.html'), '<!doctype html><title>companion</title>')
     mkdirSync(join(staticRoot, 'assets'))
     writeFileSync(join(staticRoot, 'assets', 'app-abc123.js'), 'console.log(1)')
-    const settings = settingsStub({ enabled: true, port: 0 }) // port 0 = OS-assigned
+    if (opts.withPhotoFolder) photoFolder = mkdtempSync(join(tmpdir(), 'osl-photos-'))
+    const settings = settingsStub({ enabled: true, port: 0 }, photoFolder) // port 0 = OS-assigned
     const tokens = createCompanionTokens(settings)
     server = createCompanionServer({
       settings,
@@ -228,5 +236,59 @@ describe('companionServer', () => {
       headers: { Authorization: `Bearer ${token}` }
     })
     expect(res.status).toBe(401)
+  })
+
+  const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64)])
+  const sendPhoto = (base: string, token: string, body: Buffer, name = 'image.jpg') =>
+    fetch(`${base}/api/photos`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'X-Photo-Name': encodeURIComponent(name) },
+      body
+    })
+
+  it('photos: needs a paired token', async () => {
+    const { base } = await boot(undefined, { withPhotoFolder: true })
+    expect((await fetch(`${base}/api/photos`)).status).toBe(401)
+    expect((await sendPhoto(base, 'wrong', JPEG)).status).toBe(401)
+    expect(readdirSync(photoFolder!)).toEqual([])
+  })
+
+  it('photos: saves into the screensaver folder without overwriting', async () => {
+    const { base, token } = await boot(undefined, { withPhotoFolder: true })
+    const first = await sendPhoto(base, token, JPEG)
+    expect(first.status).toBe(200)
+    expect(await first.json()).toEqual({ ok: true, data: { name: 'image.jpg' } })
+    const second = await sendPhoto(base, token, JPEG)
+    expect(await second.json()).toEqual({ ok: true, data: { name: 'image (2).jpg' } })
+    expect(readdirSync(photoFolder!).sort()).toEqual(['image (2).jpg', 'image.jpg'])
+    expect(readFileSync(join(photoFolder!, 'image.jpg')).equals(JPEG)).toBe(true)
+
+    const status = await fetch(`${base}/api/photos`, { headers: { Authorization: `Bearer ${token}` } })
+    expect(await status.json()).toEqual({ ok: true, data: { hasFolder: true, count: 2 } })
+  })
+
+  it('photos: refuses files that are not images, and folder escapes in the name', async () => {
+    const { base, token } = await boot(undefined, { withPhotoFolder: true })
+    const html = await sendPhoto(base, token, Buffer.from('<script>alert(1)</script>'), 'evil.jpg')
+    expect(html.status).toBe(415)
+    const sneaky = await sendPhoto(base, token, JPEG, '../../escape.jpg')
+    expect(await sneaky.json()).toEqual({ ok: true, data: { name: 'escape.jpg' } })
+    expect(readdirSync(photoFolder!)).toEqual(['escape.jpg'])
+  })
+
+  it('photos: says so when the display has no photo folder', async () => {
+    const { base, token } = await boot()
+    const status = await fetch(`${base}/api/photos`, { headers: { Authorization: `Bearer ${token}` } })
+    expect(await status.json()).toEqual({ ok: true, data: { hasFolder: false, count: 0 } })
+    const res = await sendPhoto(base, token, JPEG)
+    expect(res.status).toBe(409)
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe('NO_FOLDER')
+  })
+
+  it('photos: refuses uploads over the size limit', async () => {
+    const { base, token } = await boot(undefined, { withPhotoFolder: true })
+    const res = await sendPhoto(base, token, Buffer.alloc(MAX_PHOTO_BYTES + 1))
+    expect(res.status).toBe(413)
+    expect(readdirSync(photoFolder!)).toEqual([])
   })
 })

@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process'
 
 const ALL = [
   'smoke', 'event-location', 'day-columns', 'pin', 'ics', 'chores', 'avatar', 'lists', 'home', 'theme', 'news', 'camera',
-  'weather', 'kiosk', 'companion', 'birdnet', 'timer'
+  'weather', 'kiosk', 'companion', 'companion-photos', 'birdnet', 'timer'
 ]
 const NEEDS_INTERNET = new Set(['weather', 'news'])
 
