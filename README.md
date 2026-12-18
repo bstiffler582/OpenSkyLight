@@ -124,6 +124,55 @@ Reward requests waiting for approval have a **Deny** button next to **Grant**.
 Denying a request gives back the stars that were spent on it. A request can
 only be granted or denied once.
 
+## Quick add: say or type it
+
+The round microphone button, on every screen, adds things from one sentence:
+
+| Say or type | What happens |
+| --- | --- |
+| "Add Tommy's baseball practice Saturday at 9:30am at Riverside Park" | The event editor opens filled in |
+| "Emma has piano lessons every Tuesday at 4pm" | The same, as a repeating event |
+| "Add milk, eggs and bread to the grocery list" | The items are added |
+| "Create a packing list with sunscreen and towels" | The list is created with those items |
+| "Set a 5 minute timer" | The timer starts |
+
+- **Events** are only saved when you press Save. Anything that was missing or
+  had to be guessed, such as am or pm, is outlined, and **Try again** goes back
+  to the sentence.
+- **List items, new lists and timers** happen right away, with an **Undo**
+  button. If the list doesn't exist yet, you're asked whether to create it.
+- Timers show and ring on every screen, not just where the Timers tile is.
+- Sentences are read by fixed rules, in English. No AI service is involved.
+
+### Voice
+
+Out of the box the button opens a text box. To talk instead, turn on
+Settings → General → **Voice**. The button then starts listening, and stops by
+itself about two seconds after you finish. **Done** ends it sooner, and
+**Type instead** opens the text box.
+
+Speech is turned into text on the computer itself, so what you say isn't sent
+anywhere and it works offline once the model is downloaded. The speech model
+isn't part of the installer. Turning Voice on downloads the one you choose,
+once:
+
+| Model | Download | Memory | |
+| --- | --- | --- | --- |
+| **Parakeet** (default) | 670 MB | about 900 MB | Most accurate, and told your family's and lists' names so it spells them right more often |
+| **Moonshine** | 141 MB | about 400 MB | Faster, for slower computers, but mishears more |
+| **My own model** | – | – | A folder with a Parakeet, Moonshine or Whisper model [exported for sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) |
+
+To compare models on your own voice, run `node scripts/speech-compare.mjs record`
+to read some sentences into the microphone, then `node scripts/speech-compare.mjs`.
+The recordings stay in `speech.local/`, which git ignores.
+
+Speech recognition uses [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
+(Apache 2.0). Parakeet is
+[Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) by Moondream,
+based on NVIDIA's Parakeet TDT 0.6B v3 (CC BY 4.0).
+
+![Quick add listening for a sentence](docs/screenshots/fork-voice.png)
+
 ## Companion app: run the family from your phone
 
 The companion app (the web app phones open by scanning the QR code in Settings)
