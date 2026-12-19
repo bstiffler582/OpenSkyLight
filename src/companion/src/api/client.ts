@@ -1,3 +1,4 @@
+import { isHomeScreenApp, iosSafari } from '../homeScreen'
 import type { IpcChannel, IpcContract, IpcResult } from '@shared/ipc/contract'
 
 const TOKEN_KEY = 'osl.companionToken'
@@ -12,15 +13,27 @@ export function setToken(token: string): void {
 
 export function clearToken(): void {
   localStorage.removeItem(TOKEN_KEY)
+  // a refused token must not come back from the address on the next load
+  if (window.location.hash) history.replaceState(null, '', window.location.pathname)
 }
 
-/** Pull a pairing token out of the QR URL fragment (#t=…), then scrub it. */
+/** The token in a pairing link (…#t=…), or null. */
+export function tokenFromLink(link: string): string | null {
+  return link.match(/[#&]t=([A-Za-z0-9_-]+)/)?.[1] ?? null
+}
+
+/**
+ * Take the pairing token from the QR link, then scrub it from the address —
+ * except in iOS Safari, which saves the address as it stands when the page is
+ * added to the home screen. That app can't see Safari's storage, so the address
+ * is the only way for the pairing to reach it.
+ */
 export function adoptTokenFromUrl(): void {
-  const match = window.location.hash.match(/[#&]t=([A-Za-z0-9_-]+)/)
-  if (match) {
-    setToken(match[1])
-    history.replaceState(null, '', window.location.pathname)
-  }
+  const token = tokenFromLink(window.location.hash)
+  // the icon's address never changes, so a pairing made since then wins
+  if (token && !(isHomeScreenApp() && getToken())) setToken(token)
+  const keep = iosSafari() ? getToken() : null
+  if (token || keep) history.replaceState(null, '', window.location.pathname + (keep ? `#t=${keep}` : ''))
 }
 
 let onUnauthorized: () => void = () => {}

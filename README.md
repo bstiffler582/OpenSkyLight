@@ -242,6 +242,12 @@ Pairing a phone still needs the parent PIN, so a paired phone counts as a parent
 and these changes don't ask for the PIN again. It still can't change the
 display's settings or the PIN. **Unpair all** in Settings removes access.
 
+On an iPhone, **Add to Home Screen** in Safari makes a separate app that can't
+see Safari's pairing, so the page's address carries the pairing key across. That
+means anyone you send that address to, on your home network, is paired too. If
+the home screen app ever says it isn't paired, scan the QR code again and either
+add it to the home screen again or paste the page's address into the app.
+
 ![Companion app Agenda on a phone, opened on today](docs/screenshots/fork-companion-agenda.png)
 
 ![Companion app Stars tab on a phone, with balances and star charts](docs/screenshots/fork-companion-stars.png)

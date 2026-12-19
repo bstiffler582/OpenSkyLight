@@ -1,12 +1,18 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { adoptTokenFromUrl } from './api/client'
+import { adoptTokenFromUrl, tokenFromLink } from './api/client'
+import { linkManifest } from './homeScreen'
 import App from './App'
 import './styles.css'
 
 // pairing QR puts the token in the fragment; stash it before anything renders
 adoptTokenFromUrl()
+linkManifest()
+// a pairing link opened in this same tab changes only the fragment, which loads nothing
+window.addEventListener('hashchange', () => {
+  if (tokenFromLink(window.location.hash)) window.location.reload()
+})
 
 // the companion follows the phone's own theme (the kiosk follows the sun)
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)')
