@@ -9,6 +9,8 @@ import type {
   EventUpdateInput,
   PersonCreateInput,
   PersonUpdateInput,
+  StarChartCreateInput,
+  StarChartUpdateInput,
   AppSettings
 } from '@shared/types'
 import type { SpeechStatus } from '@shared/speech'
@@ -215,6 +217,22 @@ export function useChoreMutations() {
   }
 }
 
+export function useStarCharts() {
+  return useQuery({ queryKey: ['starCharts'], queryFn: () => ipcInvoke('starCharts:list', undefined) })
+}
+
+export function useStarChartMutations() {
+  const keys = [['starCharts'], ['balances']]
+  return {
+    create: useInvalidatingMutation((input: StarChartCreateInput) => ipcInvoke('starCharts:create', input), keys),
+    update: useInvalidatingMutation((input: StarChartUpdateInput) => ipcInvoke('starCharts:update', input), keys),
+    remove: useInvalidatingMutation((input: { id: string }) => ipcInvoke('starCharts:delete', input), keys),
+    mark: useInvalidatingMutation((input: { id: string }) => ipcInvoke('starCharts:mark', input), keys),
+    unmark: useInvalidatingMutation((input: { id: string }) => ipcInvoke('starCharts:unmark', input), keys),
+    reset: useInvalidatingMutation((input: { id: string }) => ipcInvoke('starCharts:reset', input), keys)
+  }
+}
+
 export function useRewards() {
   return useQuery({ queryKey: ['rewards'], queryFn: () => ipcInvoke('rewards:list', undefined) })
 }
@@ -362,7 +380,8 @@ export function usePushInvalidation(): void {
       else if (domain) void queryClient.invalidateQueries({ queryKey: [domain] })
       if (domain === 'calendars') void queryClient.invalidateQueries({ queryKey: ['occurrences'] })
       if (domain === 'chores') {
-        // chore day views, star balances and reward requests key off their own roots
+        // chore day views, star charts, balances and reward requests key off their own roots
+        void queryClient.invalidateQueries({ queryKey: ['starCharts'] })
         void queryClient.invalidateQueries({ queryKey: ['choresDay'] })
         void queryClient.invalidateQueries({ queryKey: ['balances'] })
         void queryClient.invalidateQueries({ queryKey: ['redemptions'] })

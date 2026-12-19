@@ -23,7 +23,10 @@ import type {
   PersonUpdateInput,
   RedemptionDto,
   RewardDto,
-  StarBalanceDto
+  StarBalanceDto,
+  StarChartCreateInput,
+  StarChartDto,
+  StarChartUpdateInput
 } from '../types'
 import type { SpeechStatus } from '../speech'
 
@@ -106,6 +109,16 @@ export type IpcContract = {
   'stars:balances': { req: void; res: StarBalanceDto[] }
   /** Parent-only: add (delta > 0) or remove (delta < 0) stars outside of any chore. */
   'stars:adjust': { req: { personId: string; delta: number }; res: { balance: number } }
+
+  'starCharts:list': { req: void; res: StarChartDto[] }
+  'starCharts:create': { req: StarChartCreateInput; res: StarChartDto[] }
+  'starCharts:update': { req: StarChartUpdateInput; res: StarChartDto }
+  'starCharts:delete': { req: { id: string }; res: void }
+  /** Parent-only: count the behavior once; the mark that fills the chart pays its stars. */
+  'starCharts:mark': { req: { id: string }; res: StarChartDto }
+  'starCharts:unmark': { req: { id: string }; res: StarChartDto }
+  /** Parent-only: empty a full chart so it can be filled again. */
+  'starCharts:reset': { req: { id: string }; res: StarChartDto }
 
   'lists:getAll': { req: void; res: ListDto[] }
   'lists:create': { req: { name: string; color: string; kind: ListKind }; res: ListDto }
@@ -246,6 +259,7 @@ export const ALLOWED_CHANNEL_PREFIXES = [
   'auth:',
   'chores:',
   'stars:',
+  'starCharts:',
   'rewards:',
   'lists:',
   'listItems:',

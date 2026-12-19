@@ -155,7 +155,7 @@ try {
   // 4-6. month, chores, lists
   await go('Month')
   await shot('month.png')
-  await go('Chores')
+  await go('Stars')
   await shot('chores.png')
   await go('Lists')
   await shot('lists.png')

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { AVATAR_FILE_RE } from '../avatar'
 import { parseBirthday } from '../birthdays'
+import { MAX_CHART_GOAL } from '../starCharts'
 import { MAX_SPEECH_SECONDS, SPEECH_SAMPLE_RATE } from '../speech'
 
 const isoInstant = z.string().refine((s) => !Number.isNaN(Date.parse(s)), 'invalid ISO datetime')
@@ -238,6 +239,21 @@ export const grantSchema = z.object({ redemptionId: id })
 export const starsAdjustSchema = z.object({
   personId: id,
   delta: z.number().int().min(-99).max(99).refine((d) => d !== 0, 'delta must not be 0')
+})
+
+const chartGoal = z.number().int().min(1).max(MAX_CHART_GOAL)
+const chartStars = z.number().int().min(1).max(99)
+export const starChartCreateSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  personIds: z.array(id).min(1).max(50),
+  goal: chartGoal,
+  starsAward: chartStars
+})
+export const starChartUpdateSchema = z.object({
+  id,
+  title: z.string().trim().min(1).max(120).optional(),
+  goal: chartGoal.optional(),
+  starsAward: chartStars.optional()
 })
 
 export const listCreateSchema = z.object({

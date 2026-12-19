@@ -20,6 +20,7 @@ import type { WeatherService } from '../services/weatherService'
 import type { AuthService } from '../services/authService'
 import type { ChoresService } from '../services/choresService'
 import type { RewardsService } from '../services/rewardsService'
+import type { StarChartsService } from '../services/starChartsService'
 import type { ListsService } from '../services/listsService'
 import type { MealsService } from '../services/mealsService'
 import type { Kiosk } from '../kiosk/kiosk'
@@ -47,6 +48,7 @@ export interface Services {
   auth: AuthService
   chores: ChoresService
   rewards: RewardsService
+  starCharts: StarChartsService
   lists: ListsService
   meals: MealsService
   kiosk: Kiosk
@@ -86,6 +88,12 @@ const PARENT_GATED: Set<IpcChannel> = new Set([
   'rewards:grant',
   'rewards:deny',
   'stars:adjust',
+  'starCharts:create',
+  'starCharts:update',
+  'starCharts:delete',
+  'starCharts:mark',
+  'starCharts:unmark',
+  'starCharts:reset',
   'screensaver:pickFolder',
   'speech:pickFolder',
   'speech:retry',
@@ -127,6 +135,12 @@ const MUTATION_DOMAINS: Partial<Record<IpcChannel, MutationDomain>> = {
   'chores:complete': 'chores',
   'chores:uncomplete': 'chores',
   'stars:adjust': 'chores',
+  'starCharts:create': 'chores',
+  'starCharts:update': 'chores',
+  'starCharts:delete': 'chores',
+  'starCharts:mark': 'chores',
+  'starCharts:unmark': 'chores',
+  'starCharts:reset': 'chores',
   'rewards:redeem': 'chores',
   'rewards:grant': 'chores',
   'rewards:deny': 'chores'
@@ -282,6 +296,14 @@ export function buildChannelTable(services: Services): ChannelTable {
 
   handle('stars:balances', null, () => services.chores.balances())
   handle('stars:adjust', s.starsAdjustSchema, (req) => services.chores.adjustStars(req.personId, req.delta))
+
+  handle('starCharts:list', null, () => services.starCharts.list())
+  handle('starCharts:create', s.starChartCreateSchema, (req) => services.starCharts.create(req))
+  handle('starCharts:update', s.starChartUpdateSchema, (req) => services.starCharts.update(req))
+  handle('starCharts:delete', s.idSchema, (req) => services.starCharts.remove(req.id))
+  handle('starCharts:mark', s.idSchema, (req) => services.starCharts.mark(req.id))
+  handle('starCharts:unmark', s.idSchema, (req) => services.starCharts.unmark(req.id))
+  handle('starCharts:reset', s.idSchema, (req) => services.starCharts.reset(req.id))
 
   handle('rewards:list', null, () => services.rewards.list())
   handle('rewards:create', s.rewardCreateSchema, (req) => services.rewards.create(req))

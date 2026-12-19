@@ -134,7 +134,7 @@ export function Header() {
           { value: 'week', label: 'Week' },
           { value: 'month', label: 'Month' },
           { value: 'agenda', label: 'Agenda' },
-          { value: 'chores', label: 'Chores' },
+          { value: 'chores', label: 'Stars' },
           { value: 'lists', label: 'Lists' }
         ]}
       />

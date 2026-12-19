@@ -99,6 +99,28 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
   )
 }
 
+export function Stepper({ value, onChange, min = 0, max = 99 }: { value: number; onChange: (v: number) => void; min?: number; max?: number }) {
+  return (
+    <div className="flex items-center gap-3">
+      <button
+        type="button"
+        onClick={() => onChange(Math.max(min, value - 1))}
+        className="pressable flex h-12 w-12 items-center justify-center rounded-full bg-paper-deep text-2xl font-bold"
+      >
+        −
+      </button>
+      <span className="w-12 text-center text-2xl font-extrabold">{value}</span>
+      <button
+        type="button"
+        onClick={() => onChange(Math.min(max, value + 1))}
+        className="pressable flex h-12 w-12 items-center justify-center rounded-full bg-paper-deep text-2xl font-bold"
+      >
+        +
+      </button>
+    </div>
+  )
+}
+
 export function Sheet({
   open,
   onClose,

@@ -225,6 +225,38 @@ export const MIGRATIONS: string[] = [
   // 003 — optional birthday per person (YYYY-MM-DD, or --MM-DD without a year)
   `
   ALTER TABLE people ADD COLUMN birthday TEXT;
+  `,
+  // 004 — star charts: behaviors counted toward a goal that pays stars all at
+  // once. A chart has one open round (reset_at IS NULL); goal and stars_awarded
+  // are copied onto the round when it fills.
+  `
+  CREATE TABLE star_charts (
+    id TEXT PRIMARY KEY,
+    person_id TEXT NOT NULL REFERENCES people(id),
+    title TEXT NOT NULL,
+    goal INTEGER NOT NULL,
+    stars_award INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    deleted_at TEXT
+  );
+
+  CREATE TABLE star_chart_rounds (
+    id TEXT PRIMARY KEY,
+    chart_id TEXT NOT NULL REFERENCES star_charts(id),
+    started_at TEXT NOT NULL,
+    filled_at TEXT,
+    goal INTEGER,
+    stars_awarded INTEGER,
+    reset_at TEXT
+  );
+  CREATE UNIQUE INDEX idx_star_chart_open_round ON star_chart_rounds(chart_id) WHERE reset_at IS NULL;
+
+  CREATE TABLE star_chart_marks (
+    id TEXT PRIMARY KEY,
+    round_id TEXT NOT NULL REFERENCES star_chart_rounds(id),
+    marked_at TEXT NOT NULL
+  );
+  CREATE INDEX idx_star_chart_marks_round ON star_chart_marks(round_id);
   `
 ]
 

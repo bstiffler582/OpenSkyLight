@@ -45,8 +45,8 @@ try {
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByLabel('Close').click()
 
-  // 4. chores board: check the chore off
-  await page.getByRole('button', { name: 'Chores', exact: true }).click()
+  // 4. stars page: check the chore off
+  await page.getByRole('button', { name: 'Stars', exact: true }).click()
   await page.waitForSelector('text=Make bed', { timeout: 5000 })
   await page.getByRole('button', { name: /Make bed/ }).click()
   await page.waitForSelector('text=1/1 done', { timeout: 5000 })

@@ -130,10 +130,40 @@ export const starLedger = sqliteTable('star_ledger', {
   id: text('id').primaryKey(),
   personId: text('person_id').notNull().references(() => people.id),
   delta: integer('delta').notNull(),
-  reason: text('reason', { enum: ['chore', 'redemption', 'redemption_refund', 'manual_adjust'] }).notNull(),
+  reason: text('reason', { enum: ['chore', 'redemption', 'redemption_refund', 'manual_adjust', 'star_chart'] }).notNull(),
   refId: text('ref_id'),
   createdAt: text('created_at').notNull()
 })
+
+export const starCharts = sqliteTable('star_charts', {
+  id: text('id').primaryKey(),
+  personId: text('person_id').notNull().references(() => people.id),
+  title: text('title').notNull(),
+  goal: integer('goal').notNull(),
+  starsAward: integer('stars_award').notNull(),
+  createdAt: text('created_at').notNull(),
+  deletedAt: text('deleted_at')
+})
+
+export const starChartRounds = sqliteTable('star_chart_rounds', {
+  id: text('id').primaryKey(),
+  chartId: text('chart_id').notNull().references(() => starCharts.id),
+  startedAt: text('started_at').notNull(),
+  filledAt: text('filled_at'),
+  goal: integer('goal'),
+  starsAwarded: integer('stars_awarded'),
+  resetAt: text('reset_at')
+})
+
+export const starChartMarks = sqliteTable(
+  'star_chart_marks',
+  {
+    id: text('id').primaryKey(),
+    roundId: text('round_id').notNull().references(() => starChartRounds.id),
+    markedAt: text('marked_at').notNull()
+  },
+  (t) => [index('idx_star_chart_marks_round').on(t.roundId)]
+)
 
 export const rewards = sqliteTable('rewards', {
   id: text('id').primaryKey(),

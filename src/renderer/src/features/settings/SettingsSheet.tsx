@@ -34,10 +34,11 @@ import {
 } from '../../api/hooks'
 import { VoiceSection } from './VoiceSection'
 import { PinDialog } from '../../components/PinDialog'
+import { StarChartsSection } from './StarChartsSection'
 import { BirthdayField, TimeField, type BirthdayParts } from '../../components/DateTimePickers'
 import { ipcInvoke } from '../../api/client'
 import { useUi } from '../../stores/uiStore'
-import { BigButton, Dialog, FieldLabel, SegmentedControl, Sheet, Toggle } from '../../components/ui'
+import { BigButton, Dialog, FieldLabel, SegmentedControl, Sheet, Stepper, Toggle } from '../../components/ui'
 import { OskInput } from '../../components/Osk'
 import { PlusIcon } from '../../components/icons'
 import { textOn } from '../../lib/format'
@@ -615,28 +616,6 @@ function CalendarsTab() {
   )
 }
 
-function Stepper({ value, onChange, min = 0, max = 99 }: { value: number; onChange: (v: number) => void; min?: number; max?: number }) {
-  return (
-    <div className="flex items-center gap-3">
-      <button
-        type="button"
-        onClick={() => onChange(Math.max(min, value - 1))}
-        className="pressable flex h-12 w-12 items-center justify-center rounded-full bg-paper-deep text-2xl font-bold"
-      >
-        −
-      </button>
-      <span className="w-12 text-center text-2xl font-extrabold">{value}</span>
-      <button
-        type="button"
-        onClick={() => onChange(Math.min(max, value + 1))}
-        className="pressable flex h-12 w-12 items-center justify-center rounded-full bg-paper-deep text-2xl font-bold"
-      >
-        +
-      </button>
-    </div>
-  )
-}
-
 const WEEKDAY_SHORT = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 type ScheduleKind = 'daily' | 'weekly' | 'once'
 
@@ -771,6 +750,8 @@ function StarsTab() {
           )}
         </div>
       </div>
+
+      <StarChartsSection />
 
       <div>
         <FieldLabel>Chores & routines</FieldLabel>

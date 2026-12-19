@@ -11,7 +11,7 @@ import { WeekView } from './features/calendar/WeekView'
 import { DayView } from './features/calendar/DayView'
 import { MonthView } from './features/calendar/MonthView'
 import { AgendaView } from './features/calendar/AgendaView'
-import { ChoresView } from './features/chores/ChoresView'
+import { StarsView } from './features/chores/StarsView'
 import { ListsView } from './features/lists/ListsView'
 import { EventEditor } from './features/calendar/EventEditor'
 import { QuickAdd } from './features/calendar/QuickAdd'
@@ -51,7 +51,7 @@ export default function App() {
         {view === 'day' && <DayView />}
         {view === 'month' && <MonthView />}
         {view === 'agenda' && <AgendaView />}
-        {view === 'chores' && <ChoresView />}
+        {view === 'chores' && <StarsView />}
         {view === 'lists' && <ListsView />}
       </main>
       <TimerAlarm />

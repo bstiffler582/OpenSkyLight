@@ -13,6 +13,7 @@ const ALLOWED_INVOKE_PREFIXES = [
   'auth:',
   'chores:',
   'stars:',
+  'starCharts:',
   'rewards:',
   'lists:',
   'listItems:',

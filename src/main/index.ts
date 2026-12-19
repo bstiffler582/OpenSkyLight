@@ -23,6 +23,7 @@ import { createWeatherService } from './services/weatherService'
 import { createAuthService } from './services/authService'
 import { createChoresService } from './services/choresService'
 import { createRewardsService } from './services/rewardsService'
+import { createStarChartsService } from './services/starChartsService'
 import { createListsService } from './services/listsService'
 import { createMealsService } from './services/mealsService'
 import { createKiosk } from './kiosk/kiosk'
@@ -126,6 +127,7 @@ if (!gotLock) {
       auth: createAuthService(settings),
       chores: choresService,
       rewards: createRewardsService(db, choresService),
+      starCharts: createStarChartsService(db, choresService),
       lists: listsService,
       meals: createMealsService(db),
       kiosk,

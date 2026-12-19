@@ -179,7 +179,7 @@ try {
   await shot('fork-month.png')
   await go('Agenda')
   await shot('fork-agenda.png')
-  await go('Chores')
+  await go('Stars')
   await shot('fork-chores.png')
   await go('Lists')
   await shot('fork-lists.png')

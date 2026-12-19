@@ -22,8 +22,8 @@ export function RewardsDialog({ open, onClose }: { open: boolean; onClose: () =>
       {candidates.length === 0 || rewards.length === 0 ? (
         <p className="text-base font-semibold text-ink-soft">
           {candidates.length === 0
-            ? 'Add family members first, then set up rewards in Settings → Chores.'
-            : 'No rewards yet — parents can add them in Settings → Chores.'}
+            ? 'Add family members first, then set up rewards in Settings → Stars.'
+            : 'No rewards yet — parents can add them in Settings → Stars.'}
         </p>
       ) : (
         <div className="flex flex-col gap-4">

@@ -292,6 +292,32 @@ export interface StarBalanceDto {
   balance: number
 }
 
+export interface StarChartDto {
+  id: string
+  personId: string
+  title: string
+  /** what the next round uses; show `current` for the chart as it stands */
+  goal: number
+  starsAward: number
+  current: { marks: number; goal: number; starsAward: number; full: boolean }
+  timesFilled: number
+}
+
+export interface StarChartCreateInput {
+  title: string
+  /** each person gets their own chart */
+  personIds: string[]
+  goal: number
+  starsAward: number
+}
+
+export interface StarChartUpdateInput {
+  id: string
+  title?: string
+  goal?: number
+  starsAward?: number
+}
+
 export interface RewardDto {
   id: string
   title: string
