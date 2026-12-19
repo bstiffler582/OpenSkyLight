@@ -1,7 +1,8 @@
 // Captures the README screenshots for this fork: every view (Home, Day — today
-// and another day — Week, Month, Agenda, Chores, Lists), manual stars and a
+// and another day — Week, Month, Agenda, Stars, Lists), the Star charts tile,
+// manual stars and a
 // family member's birthday in Settings, the time picker, and the companion
-// app's Agenda at phone size.
+// app's Agenda and Stars at phone size.
 // Seeds a family through the real IPC layer. Output: docs/screenshots/fork-*.png
 import { launchApp, newUserData, cleanupUserData } from './e2e-lib.mjs'
 import { mkdirSync } from 'node:fs'
@@ -112,6 +113,18 @@ try {
     await inv('chores:complete', { choreId: c1.id, date: todayIso })
     await inv('chores:complete', { choreId: c2.id, date: todayIso })
 
+    // star charts: in progress, full, and barely started
+    const chart = async (title, people, goal, stars, marks) => {
+      const made = await inv('starCharts:create', { title, personIds: people.map((p) => p.id), goal, starsAward: stars })
+      for (const [i, c] of made.entries()) {
+        for (let n = 0; n < marks[i]; n++) await inv('starCharts:mark', { id: c.id })
+      }
+    }
+    await chart('Kind to others', [emma, leo], 5, 5, [3, 5])
+    await chart('Good listener', [emma, leo], 5, 5, [4, 1])
+    await chart('Brave at new things', [emma], 10, 10, [6])
+    await chart('Tries new foods', [leo], 8, 5, [3])
+
     // lists
     const groceries = await inv('lists:create', { name: 'Groceries', color: '#46A758', kind: 'grocery' })
     for (const t of ['Milk', 'Eggs', 'Tortillas', 'Avocados', 'Cheddar', 'Apples', 'Coffee']) {
@@ -180,7 +193,7 @@ try {
   await go('Agenda')
   await shot('fork-agenda.png')
   await go('Stars')
-  await shot('fork-chores.png')
+  await shot('fork-stars-page.png')
   await go('Lists')
   await shot('fork-lists.png')
 
@@ -212,7 +225,20 @@ try {
   await page.getByRole('button', { name: 'Cancel' }).click()
   await page.waitForTimeout(400)
 
-  // the companion app's Agenda, in a phone-sized window
+  // the Star charts tile, on a Home screen with the week's agenda taken off to make room
+  const layout = await page.evaluate(async () => {
+    const { homeLayout } = (await window.osl.invoke('settings:getAll', undefined)).data
+    const tile = { id: 'shot-starCharts', type: 'starCharts', x: 4, y: 0, w: 4, h: 3 }
+    const next = [...homeLayout.filter((t) => t.type !== 'weekAgenda'), tile]
+    const res = await window.osl.invoke('settings:set', { patch: { homeLayout: next } })
+    if (!res.ok) throw new Error(`homeLayout: ${res.error?.message}`)
+    return homeLayout
+  })
+  await go('Home')
+  await page.locator('[data-tile-type="starCharts"]').screenshot({ path: join(outDir, 'fork-star-charts-tile.png') })
+  await page.evaluate((homeLayout) => window.osl.invoke('settings:set', { patch: { homeLayout } }), layout)
+
+  // the companion app's Agenda and Stars, in a phone-sized window
   const port = 8431
   const token = await page.evaluate(async (port) => {
     const inv = async (ch, p) => {
@@ -233,6 +259,10 @@ try {
   await phone.waitForSelector('text=Today', { timeout: 10000 })
   await phone.waitForTimeout(1200)
   await phone.screenshot({ path: join(outDir, 'fork-companion-agenda.png') })
+  await phone.getByRole('button', { name: /Stars/ }).click()
+  await phone.getByText('Kind to others').first().waitFor({ timeout: 10000 })
+  await phone.waitForTimeout(600)
+  await phone.screenshot({ path: join(outDir, 'fork-companion-stars.png') })
 
   console.log('Fork screenshots written to', outDir)
 } finally {
