@@ -140,7 +140,8 @@ export const starCharts = sqliteTable('star_charts', {
   personId: text('person_id').notNull().references(() => people.id),
   title: text('title').notNull(),
   goal: integer('goal').notNull(),
-  starsAward: integer('stars_award').notNull(),
+  /** on top of the star each mark earns */
+  bonusStars: integer('stars_award').notNull(),
   createdAt: text('created_at').notNull(),
   deletedAt: text('deleted_at')
 })
@@ -151,7 +152,7 @@ export const starChartRounds = sqliteTable('star_chart_rounds', {
   startedAt: text('started_at').notNull(),
   filledAt: text('filled_at'),
   goal: integer('goal'),
-  starsAwarded: integer('stars_awarded'),
+  bonusStars: integer('stars_awarded'),
   resetAt: text('reset_at')
 })
 

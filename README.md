@@ -121,26 +121,28 @@ manual adjustments.
 ## Star charts: count good behavior toward stars
 
 A star chart counts a behavior, such as "Kind to others" or "Good listener",
-each time a parent sees it. When the chart is full it pays its stars all at
-once: be kind five times, get five stars. Those stars go into the same balance
-as stars from chores, and are spent on the same rewards.
+each time a parent sees it. Each time earns a star, and filling the chart earns
+bonus stars on top: be kind five times with a bonus of five, and get ten. They
+go into the same balance as stars from chores, and are spent on the same
+rewards.
 
 The Chores page is now called **Stars**. Star charts are on one half and the
 day's chores on the other (one above the other on a portrait screen).
 
 - **Setting up**: in Settings → Stars, **Add star chart** asks for the behavior,
-  who it's for, how many times it takes (up to 30) and how many stars it pays.
+  who it's for, how many times it takes (up to 30) and how many bonus stars
+  filling it earns (0 for none).
   Each person picked gets their own chart.
-- **Marking**: **+** on the chart adds a mark, as many times a day as it's
-  earned. **Undo** takes back the last one, along with the stars if that mark
-  filled the chart, unless they've already been spent.
+- **Marking**: **+** on the chart adds a mark and a star, as many times a day as
+  it's earned. **Undo** takes back the last one and its star, along with the
+  bonus if that mark filled the chart, unless they've already been spent.
 - **A full chart** stays full, so it can be admired, until a parent presses
   **Reset**. The stars it paid are kept. Settings shows how many times each
   chart has been filled.
 - Marking, undoing and resetting ask for the parent PIN if one is set. The page
   then stays unlocked until 30 seconds after the last of these, or until you
   leave it.
-- Changing the goal or the stars of a full chart applies after its reset.
+- Changing the goal or the bonus of a full chart applies after its reset.
   Deleting a chart keeps the stars it has paid.
 
 ![Stars page with star charts on the left and chores on the right](docs/screenshots/fork-stars-page.png)

@@ -243,18 +243,18 @@ export const starsAdjustSchema = z.object({
 })
 
 const chartGoal = z.number().int().min(1).max(MAX_CHART_GOAL)
-const chartStars = z.number().int().min(1).max(99)
+const chartBonus = z.number().int().min(0).max(99)
 export const starChartCreateSchema = z.object({
   title: z.string().trim().min(1).max(120),
   personIds: z.array(id).min(1).max(50),
   goal: chartGoal,
-  starsAward: chartStars
+  bonusStars: chartBonus
 })
 export const starChartUpdateSchema = z.object({
   id,
   title: z.string().trim().min(1).max(120).optional(),
   goal: chartGoal.optional(),
-  starsAward: chartStars.optional()
+  bonusStars: chartBonus.optional()
 })
 
 export const listCreateSchema = z.object({

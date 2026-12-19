@@ -56,7 +56,7 @@ export function StarCharts({ people }: { people: PersonDto[] }) {
 
 function ChartRow({ chart, person, onEdit }: { chart: StarChartDto; person: PersonDto; onEdit: () => void }) {
   const { mark, unmark, reset } = useStarChartMutations()
-  const { marks, goal, starsAward, full } = chart.current
+  const { marks, goal, bonusStars, full } = chart.current
   const busy = mark.isPending || unmark.isPending || reset.isPending
   // only the latest action's error: each tap clears the others
   const error = mark.error ?? unmark.error ?? reset.error
@@ -76,7 +76,9 @@ function ChartRow({ chart, person, onEdit }: { chart: StarChartDto; person: Pers
             className="pressable flex min-h-11 w-full items-center gap-2 text-left"
           >
             <span className="min-w-0 flex-1 text-base font-bold break-words">{chart.title}</span>
-            <span className="shrink-0 text-sm font-extrabold text-ink-faint">★ {starsAward}</span>
+            {bonusStars > 0 && (
+              <span className="shrink-0 text-sm font-extrabold text-ink-faint">+{bonusStars} bonus</span>
+            )}
           </button>
           <div
             role="img"
@@ -105,7 +107,11 @@ function ChartRow({ chart, person, onEdit }: { chart: StarChartDto; person: Pers
 
       <div className="mt-1 flex min-h-11 items-center gap-2">
         <span className={`flex-1 text-sm font-bold ${full ? 'text-ember' : 'text-ink-faint'}`}>
-          {full ? `Full! Earned ★ ${starsAward}` : `${marks} of ${goal} · ${goal - marks} to go`}
+          {!full
+            ? `${marks} of ${goal} · ${goal - marks} to go`
+            : bonusStars > 0
+              ? `Full! +${bonusStars} bonus`
+              : 'Full!'}
         </span>
         {marks > 0 && (
           <button
@@ -203,7 +209,7 @@ function StarChartEditor({
   const [title, setTitle] = useState(chart?.title ?? '')
   const [personIds, setPersonIds] = useState<string[]>([])
   const [goal, setGoal] = useState(chart?.goal ?? 5)
-  const [starsAward, setStarsAward] = useState(chart?.starsAward ?? 5)
+  const [bonusStars, setBonusStars] = useState(chart?.bonusStars ?? 5)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   // a chart in progress can't be given a goal it has already reached
@@ -214,7 +220,7 @@ function StarChartEditor({
 
   const save = (): void => {
     if (!valid || busy) return
-    const common = { title: title.trim(), goal, starsAward }
+    const common = { title: title.trim(), goal, bonusStars }
     if (chart) update.mutate({ id: chart.id, ...common }, { onSuccess: onDone })
     else create.mutate({ personIds, ...common }, { onSuccess: onDone })
   }
@@ -259,11 +265,11 @@ function StarChartEditor({
 
       <div className="flex flex-wrap gap-x-6 gap-y-4">
         <CountField label="Times to fill it" noun="times" value={goal} onChange={setGoal} min={minGoal} max={MAX_CHART_GOAL} />
-        <CountField label="Stars when full" noun="stars" value={starsAward} onChange={setStarsAward} min={1} max={99} star />
+        <CountField label="Bonus stars when full" noun="bonus stars" value={bonusStars} onChange={setBonusStars} min={0} max={99} star />
       </div>
       {chart?.current.full && (
         <p className="text-sm font-semibold text-ink-faint">
-          This chart is full. A new goal or star count applies after it is reset.
+          This chart is full. A new goal or bonus applies after it is reset.
         </p>
       )}
       {error && (

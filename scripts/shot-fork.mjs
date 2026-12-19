@@ -115,7 +115,7 @@ try {
 
     // star charts: in progress, full, and barely started
     const chart = async (title, people, goal, stars, marks) => {
-      const made = await inv('starCharts:create', { title, personIds: people.map((p) => p.id), goal, starsAward: stars })
+      const made = await inv('starCharts:create', { title, personIds: people.map((p) => p.id), goal, bonusStars: stars })
       for (const [i, c] of made.entries()) {
         for (let n = 0; n < marks[i]; n++) await inv('starCharts:mark', { id: c.id })
       }

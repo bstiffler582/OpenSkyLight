@@ -18,7 +18,7 @@ export function StarChartCard({
 }) {
   const mutations = useStarChartMutations()
   const pushToast = useToasts((s) => s.push)
-  const { marks, goal, starsAward, full } = chart.current
+  const { marks, goal, bonusStars, full } = chart.current
   const busy = mutations.mark.isPending || mutations.unmark.isPending || mutations.reset.isPending
 
   const mark = (): void =>
@@ -28,7 +28,8 @@ export function StarChartCard({
         {
           onSuccess: (after) => {
             if (after.current.full) {
-              pushToast(`${person.name} filled “${after.title}” and earned ★ ${after.current.starsAward}!`)
+              const bonus = after.current.bonusStars
+              pushToast(`${person.name} filled “${after.title}”${bonus > 0 ? ` and earned ${bonus} bonus stars` : ''}!`)
             }
           }
         }
@@ -42,7 +43,9 @@ export function StarChartCard({
     >
       <div className="flex items-start gap-2">
         <span className="min-w-0 flex-1 text-lg leading-tight font-bold break-words">{chart.title}</span>
-        <span className="shrink-0 text-sm font-extrabold text-ember-deep">★ {starsAward}</span>
+        {bonusStars > 0 && (
+          <span className="shrink-0 text-sm font-extrabold text-ember-deep">+{bonusStars} bonus</span>
+        )}
       </div>
 
       <div className="mt-2 flex items-center gap-3">
@@ -72,7 +75,11 @@ export function StarChartCard({
 
       <div className="mt-1 flex min-h-11 items-center gap-2">
         <span className={`flex-1 text-sm font-bold ${full ? 'text-ember-deep' : 'text-ink-faint'}`}>
-          {full ? `Full! Earned ★ ${starsAward}` : `${marks} of ${goal} · ${goal - marks} to go`}
+          {!full
+            ? `${marks} of ${goal} · ${goal - marks} to go`
+            : bonusStars > 0
+              ? `Full! +${bonusStars} bonus`
+              : 'Full!'}
         </span>
         {marks > 0 && (
           <button

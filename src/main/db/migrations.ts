@@ -257,6 +257,17 @@ export const MIGRATIONS: string[] = [
     marked_at TEXT NOT NULL
   );
   CREATE INDEX idx_star_chart_marks_round ON star_chart_marks(round_id);
+  `,
+  // 005 — each star chart mark now earns a star, with stars_award as a bonus on
+  // top when the chart fills. Pay the marks already on charts in progress; a
+  // chart that is full was paid under the old rule.
+  `
+  INSERT INTO star_ledger (id, person_id, delta, reason, ref_id, created_at)
+  SELECT lower(hex(randomblob(16))), c.person_id, 1, 'star_chart', m.id, m.marked_at
+  FROM star_chart_marks m
+  JOIN star_chart_rounds r ON r.id = m.round_id
+  JOIN star_charts c ON c.id = r.chart_id
+  WHERE r.filled_at IS NULL AND c.deleted_at IS NULL;
   `
 ]
 

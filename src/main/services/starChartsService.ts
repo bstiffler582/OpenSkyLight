@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { DateTime } from 'luxon'
 import type { AppDb } from '../db/client'
 import { people, starChartMarks, starChartRounds, starCharts, starLedger } from '../db/schema'
@@ -16,8 +16,8 @@ type Conn = Pick<AppDb, 'select' | 'insert' | 'update' | 'delete'>
 const now = (): string => isoUtc(DateTime.utc())
 
 /**
- * Star charts: each time a behavior is seen it gets a mark, and the mark that
- * reaches the goal pays the chart's stars into the ledger all at once. A full
+ * Star charts: each time a behavior is seen it gets a mark, which earns a star,
+ * and the mark that reaches the goal earns the chart's bonus stars too. A full
  * chart stays full until a parent resets it, which starts a new round.
  *
  * Every live chart has exactly one open round (reset_at is null). A round
@@ -69,11 +69,11 @@ export function createStarChartsService(db: AppDb, choresService: ChoresService)
       personId: row.personId,
       title: row.title,
       goal: row.goal,
-      starsAward: row.starsAward,
+      bonusStars: row.bonusStars,
       current: {
         marks: marksIn(db, round.id),
         goal: round.goal ?? row.goal,
-        starsAward: round.starsAwarded ?? row.starsAward,
+        bonusStars: round.bonusStars ?? row.bonusStars,
         full: round.filledAt !== null
       },
       timesFilled: filled.n
@@ -109,7 +109,7 @@ export function createStarChartsService(db: AppDb, choresService: ChoresService)
             personId,
             title: input.title,
             goal: input.goal,
-            starsAward: input.starsAward,
+            bonusStars: input.bonusStars,
             createdAt: now()
           })
           .run()
@@ -133,7 +133,7 @@ export function createStarChartsService(db: AppDb, choresService: ChoresService)
     const patch: Partial<typeof starCharts.$inferInsert> = {}
     if (input.title !== undefined) patch.title = input.title
     if (input.goal !== undefined) patch.goal = input.goal
-    if (input.starsAward !== undefined) patch.starsAward = input.starsAward
+    if (input.bonusStars !== undefined) patch.bonusStars = input.bonusStars
     if (Object.keys(patch).length > 0) {
       db.update(starCharts).set(patch).where(eq(starCharts.id, input.id)).run()
     }
@@ -152,27 +152,25 @@ export function createStarChartsService(db: AppDb, choresService: ChoresService)
       const round = openRound(tx, id)
       if (round.filledAt !== null) throw invalid('This chart is full — reset it to start again')
       const at = now()
-      tx.insert(starChartMarks).values({ id: uuidv7(), roundId: round.id, markedAt: at }).run()
+      const markId = uuidv7()
+      const pay = (delta: number, refId: string): void => {
+        tx.insert(starLedger)
+          .values({ id: uuidv7(), personId: chart.personId, delta, reason: 'star_chart', refId, createdAt: at })
+          .run()
+      }
+      tx.insert(starChartMarks).values({ id: markId, roundId: round.id, markedAt: at }).run()
+      pay(1, markId)
       if (marksIn(tx, round.id) < chart.goal) return
       tx.update(starChartRounds)
-        .set({ filledAt: at, goal: chart.goal, starsAwarded: chart.starsAward })
+        .set({ filledAt: at, goal: chart.goal, bonusStars: chart.bonusStars })
         .where(eq(starChartRounds.id, round.id))
         .run()
-      tx.insert(starLedger)
-        .values({
-          id: uuidv7(),
-          personId: chart.personId,
-          delta: chart.starsAward,
-          reason: 'star_chart',
-          refId: round.id,
-          createdAt: at
-        })
-        .run()
+      if (chart.bonusStars > 0) pay(chart.bonusStars, round.id)
     })
     return toDto(chart)
   }
 
-  /** Take back the latest mark, and the stars too if that mark filled the chart. */
+  /** Take back the latest mark and its star, and the bonus too if that mark filled the chart. */
   function unmark(id: string): StarChartDto {
     const chart = liveChart(db, id)
     db.transaction((tx) => {
@@ -185,22 +183,26 @@ export function createStarChartsService(db: AppDb, choresService: ChoresService)
         .limit(1)
         .all()
       if (!last) throw invalid('Nothing to undo')
+      // the mark's star is filed under the mark, the bonus under the round
+      const refs = round.filledAt === null ? [last.id] : [last.id, round.id]
+      const paid = and(eq(starLedger.reason, 'star_chart'), inArray(starLedger.refId, refs))
+      const stars = tx.select().from(starLedger).where(paid).all().reduce((sum, row) => sum + row.delta, 0)
+      if (choresService.balanceOf(chart.personId) < stars) {
+        throw invalid("Can't undo — the stars from this mark have already been spent")
+      }
       if (round.filledAt !== null) {
-        if (choresService.balanceOf(chart.personId) < (round.starsAwarded ?? 0)) {
-          throw invalid("Can't undo — the stars from this chart have already been spent")
-        }
         // an edit while the chart was full may have lowered the goal; reopening
         // must still leave at least one mark to go
         const left = marksIn(tx, round.id) - 1
         if (chart.goal <= left) {
           throw invalid(`Can't undo — the goal is now ${chart.goal}. Reset the chart instead`)
         }
-        tx.delete(starLedger).where(and(eq(starLedger.refId, round.id), eq(starLedger.reason, 'star_chart'))).run()
         tx.update(starChartRounds)
-          .set({ filledAt: null, goal: null, starsAwarded: null })
+          .set({ filledAt: null, goal: null, bonusStars: null })
           .where(eq(starChartRounds.id, round.id))
           .run()
       }
+      tx.delete(starLedger).where(paid).run()
       tx.delete(starChartMarks).where(eq(starChartMarks.id, last.id)).run()
     })
     return toDto(chart)

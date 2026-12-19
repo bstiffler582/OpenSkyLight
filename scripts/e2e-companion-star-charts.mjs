@@ -32,7 +32,7 @@ try {
   const phone = await opened
   await phone.getByRole('button', { name: /Stars/ }).click()
 
-  // 1. a chart for both kids: 2 marks for 5 stars
+  // 1. a chart for both kids: 2 marks, 5 bonus stars
   await phone.getByRole('button', { name: '+ New star chart' }).click()
   await phone.getByPlaceholder('e.g. Kind to others').fill('Kind to others')
   const form = phone.locator('form')
@@ -55,26 +55,29 @@ try {
   await both('1 of 2 · 1 to go')
   await phone.screenshot({ path: 'shots/companion-star-charts.png' })
   await add.click()
-  await both('Full! Earned ★ 5')
+  await both('Full! +5 bonus')
   const balance = phone.locator('.tabular-nums').first()
-  await balance.getByText('★ 5').waitFor({ timeout: 5000 })
+  await balance.getByText('★ 7').waitFor({ timeout: 5000 })
   await phone.screenshot({ path: 'shots/companion-star-charts-full.png' })
 
   // 3. undo takes the stars back, unless they've been spent
   await phone.getByLabel('Undo the last mark on Kind to others for Emma').click()
   await both('1 of 2 · 1 to go')
-  await balance.getByText('★ 0').waitFor({ timeout: 5000 })
+  await balance.getByText('★ 1').waitFor({ timeout: 5000 })
   await add.click()
-  await both('Full! Earned ★ 5')
-  await phone.getByLabel('Remove a star from Emma').click()
-  await balance.getByText('★ 4').waitFor({ timeout: 5000 })
+  await both('Full! +5 bonus')
+  for (const left of [6, 5]) {
+    await phone.getByLabel('Remove a star from Emma').click()
+    await balance.getByText(`★ ${left}`).waitFor({ timeout: 5000 })
+  }
+  await balance.getByText('★ 5').waitFor({ timeout: 5000 })
   await phone.getByLabel('Undo the last mark on Kind to others for Emma').click()
   await onPhone.getByText('already been spent').waitFor({ timeout: 5000 })
 
   // 4. reset keeps the stars
   await phone.getByLabel('Reset Kind to others for Emma').click()
   await both('0 of 2 · 2 to go')
-  await balance.getByText('★ 4').waitFor({ timeout: 5000 })
+  await balance.getByText('★ 5').waitFor({ timeout: 5000 })
 
   // 5. edit, then delete (Leo's chart stays)
   await phone.getByLabel('Edit Kind to others for Emma').click()

@@ -1,5 +1,6 @@
 // E2E: star charts through the real UI — create one for two kids in Settings,
-// mark it behind the parent PIN until it fills and pays, undo, then reset it.
+// mark it behind the parent PIN (a star each) until it fills and pays its bonus,
+// undo, then reset it.
 import { cleanupUserData, launchApp, newUserData } from './e2e-lib.mjs'
 
 const userData = newUserData('osl-star-charts-')
@@ -20,7 +21,7 @@ try {
     }
   })
 
-  // 1. a chart for both kids: 3 marks for 5 stars
+  // 1. a chart for both kids: 3 marks, 5 bonus stars
   const sheet = page.locator('.animate-sheet-down')
   await page.getByLabel('Settings').click()
   await sheet.getByRole('button', { name: 'Stars', exact: true }).click()
@@ -66,12 +67,12 @@ try {
   await enterPin('2468')
   await emma.getByText('1 of 3 · 2 to go').waitFor({ timeout: 5000 })
 
-  // 4. unlocked now: two more marks fill it and pay 5 stars
+  // 4. unlocked now: two more marks fill it: 3 stars + 5 bonus
   await add.click()
   await emma.getByText('2 of 3 · 1 to go').waitFor({ timeout: 5000 })
   await page.screenshot({ path: 'shots/star-charts.png' })
   await add.click()
-  await emma.getByText('Full! Earned ★ 5').waitFor({ timeout: 5000 })
+  await emma.getByText('Full! +5 bonus').waitFor({ timeout: 5000 })
   const balance = async (want) => {
     const got = await page.evaluate(async () => {
       const kid = (await window.osl.invoke('people:list', undefined)).data.find((p) => p.name === 'Emma')
@@ -80,16 +81,16 @@ try {
     })
     if (got !== want) throw new Error(`balance ${got}, expected ${want}`)
   }
-  await balance(5)
+  await balance(8)
   await page.waitForTimeout(400)
   await page.screenshot({ path: 'shots/star-charts-full.png' })
 
-  // 5. undo takes the stars back; marking again pays again
+  // 5. undo takes the star and the bonus back; marking again pays again
   await page.getByLabel('Undo the last mark on Kind to others for Emma').click()
   await emma.getByText('2 of 3 · 1 to go').waitFor({ timeout: 5000 })
-  await balance(0)
+  await balance(2)
   await add.click()
-  await emma.getByText('Full! Earned ★ 5').waitFor({ timeout: 5000 })
+  await emma.getByText('Full! +5 bonus').waitFor({ timeout: 5000 })
 
   // 6. leaving the page locks again, so the reset needs the PIN
   await page.getByRole('button', { name: 'Lists', exact: true }).click()
@@ -105,7 +106,7 @@ try {
   await pinPrompt.waitFor({ timeout: 5000 })
   await enterPin('2468')
   await emma.getByText('0 of 3 · 3 to go').waitFor({ timeout: 5000 })
-  await balance(5)
+  await balance(8)
 
   // 7. the Home tile: add it through the sheet, then watch it follow a mark
   await page.evaluate(async () => {
@@ -115,7 +116,7 @@ try {
       return res.data
     }
     const ids = (await inv('people:list', undefined)).map((p) => p.id)
-    const make = (title, goal, personIds = ids) => inv('starCharts:create', { title, personIds, goal, starsAward: 5 })
+    const make = (title, goal, personIds = ids) => inv('starCharts:create', { title, personIds, goal, bonusStars: 5 })
     const good = await make('Good listener', 5)
     await make('Helps without being asked', 10)
     await make('Brave at the dentist and other new places', 5)

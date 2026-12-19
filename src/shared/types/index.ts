@@ -299,8 +299,9 @@ export interface StarChartDto {
   title: string
   /** what the next round uses; show `current` for the chart as it stands */
   goal: number
-  starsAward: number
-  current: { marks: number; goal: number; starsAward: number; full: boolean }
+  /** paid when the chart fills, on top of the star each mark earns */
+  bonusStars: number
+  current: { marks: number; goal: number; bonusStars: number; full: boolean }
   timesFilled: number
 }
 
@@ -309,14 +310,14 @@ export interface StarChartCreateInput {
   /** each person gets their own chart */
   personIds: string[]
   goal: number
-  starsAward: number
+  bonusStars: number
 }
 
 export interface StarChartUpdateInput {
   id: string
   title?: string
   goal?: number
-  starsAward?: number
+  bonusStars?: number
 }
 
 export interface RewardDto {

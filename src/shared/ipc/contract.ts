@@ -116,7 +116,7 @@ export type IpcContract = {
   'starCharts:create': { req: StarChartCreateInput; res: StarChartDto[] }
   'starCharts:update': { req: StarChartUpdateInput; res: StarChartDto }
   'starCharts:delete': { req: { id: string }; res: void }
-  /** Parent-only: count the behavior once; the mark that fills the chart pays its stars. */
+  /** Parent-only: count the behavior once for one star; the mark that fills the chart adds its bonus. */
   'starCharts:mark': { req: { id: string }; res: StarChartDto }
   'starCharts:unmark': { req: { id: string }; res: StarChartDto }
   /** Parent-only: empty a full chart so it can be filled again. */
