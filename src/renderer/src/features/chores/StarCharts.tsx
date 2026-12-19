@@ -49,7 +49,7 @@ export function StarChartCard({
         <div
           role="img"
           aria-label={`${marks} of ${goal}`}
-          className={`flex min-w-0 flex-1 flex-wrap gap-x-1 leading-none ${goal > 10 ? 'text-2xl' : 'text-3xl'}`}
+          className={`flex min-w-0 flex-1 flex-wrap gap-x-1 leading-none ${goal > 8 ? 'text-2xl' : 'text-3xl'}`}
         >
           {Array.from({ length: goal }, (_, i) => (
             <span key={i} aria-hidden className={i < marks ? 'animate-pop text-ember' : 'text-line'}>
