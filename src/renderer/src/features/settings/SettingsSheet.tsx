@@ -24,6 +24,7 @@ import {
   useIcsMutations,
   useKioskMode,
   useKioskModeMutation,
+  useExitApp,
   usePeople,
   usePeopleMutations,
   useRemoteCalendars,
@@ -1301,21 +1302,43 @@ function SleepSection() {
 function WindowModeSection() {
   const { data } = useKioskMode()
   const mutation = useKioskModeMutation()
+  const exitApp = useExitApp()
+  const [confirmExit, setConfirmExit] = useState(false)
   if (!data) return null
   return (
     <div>
       <FieldLabel>Window mode</FieldLabel>
-      <SegmentedControl
-        value={data.kiosk ? 'kiosk' : 'windowed'}
-        onChange={(mode) => mutation.mutate(mode === 'kiosk')}
-        options={[
-          { value: 'kiosk', label: 'Kiosk (full screen)' },
-          { value: 'windowed', label: 'Windowed' }
-        ]}
-      />
+      <div className="flex items-center gap-3">
+        <div className="flex-1">
+          <SegmentedControl
+            value={data.kiosk ? 'kiosk' : 'windowed'}
+            onChange={(mode) => mutation.mutate(mode === 'kiosk')}
+            options={[
+              { value: 'kiosk', label: 'Kiosk (full screen)' },
+              { value: 'windowed', label: 'Windowed' }
+            ]}
+          />
+        </div>
+        <BigButton variant="danger" onClick={() => setConfirmExit(true)}>
+          Exit app
+        </BigButton>
+      </div>
       <p className="mt-2 text-sm font-semibold text-ink-faint">
         Applies right away. The app goes back to its usual mode the next time it starts.
       </p>
+      <Dialog open={confirmExit} onClose={() => setConfirmExit(false)} title="Exit the app?">
+        <p className="text-base font-semibold text-ink-soft">
+          The calendar stays off the screen until someone starts the app again on this computer.
+        </p>
+        <div className="mt-5 flex justify-end gap-3">
+          <BigButton variant="ghost" onClick={() => setConfirmExit(false)}>
+            Cancel
+          </BigButton>
+          <BigButton onClick={() => exitApp.mutate(undefined)} disabled={exitApp.isPending}>
+            Exit
+          </BigButton>
+        </div>
+      </Dialog>
     </div>
   )
 }

@@ -44,6 +44,8 @@ export type IpcContract = {
   'app:installUpdate': { req: void; res: void }
   /** Exits the app; main verifies the parent PIN (if one is set) first. */
   'app:quit': { req: { pin: string }; res: { valid: boolean } }
+  /** Exits the app from Settings (parent-gated, so already unlocked: no PIN to pass). */
+  'app:exit': { req: void; res: void }
 
   'settings:getAll': { req: void; res: AppSettings }
   /** The few display settings the companion app needs (it can't read the rest). */

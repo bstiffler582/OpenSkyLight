@@ -26,7 +26,7 @@ import type { MealsService } from '../services/mealsService'
 import type { Kiosk } from '../kiosk/kiosk'
 import { secretsStoredAsPlainText } from '../secretStorage'
 import type { Updater } from '../updater'
-import { quitWithPin } from '../quitGuard'
+import { quitNow, quitWithPin } from '../quitGuard'
 import { isKioskMode, setKioskMode } from '../window'
 import type { RssService } from '../services/rssService'
 import type { CameraService } from '../services/cameraService'
@@ -101,7 +101,8 @@ const PARENT_GATED: Set<IpcChannel> = new Set([
   'camera:remove',
   'companion:issueToken',
   'companion:unpairAll',
-  'kiosk:setMode'
+  'kiosk:setMode',
+  'app:exit'
 ])
 
 /** Channels that mutate data, mapped to the domain the renderer should refetch. */
@@ -217,6 +218,7 @@ export function buildChannelTable(services: Services): ChannelTable {
   }))
   handle('app:installUpdate', null, () => services.updater.quitAndInstall())
   handle('app:quit', s.pinVerifySchema, (req) => quitWithPin(services.auth, req.pin))
+  handle('app:exit', null, () => quitNow())
 
   handle('settings:getAll', null, () => {
     const all = services.settings.getAll()

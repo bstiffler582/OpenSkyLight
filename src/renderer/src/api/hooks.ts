@@ -108,6 +108,10 @@ export function useKioskModeMutation() {
   return useInvalidatingMutation((kiosk: boolean) => ipcInvoke('kiosk:setMode', { kiosk }), [['kioskMode']])
 }
 
+export function useExitApp() {
+  return useInvalidatingMutation(() => ipcInvoke('app:exit', undefined), [])
+}
+
 export function useGoogleStatus() {
   return useQuery({ queryKey: ['googleStatus'], queryFn: () => ipcInvoke('google:getStatus', undefined) })
 }

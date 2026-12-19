@@ -53,7 +53,12 @@ export function installQuitGuard(auth: AuthService, broadcast: (channel: string,
 /** Quits if the PIN is right (or none is set). */
 export function quitWithPin(auth: AuthService, pin: string): { valid: boolean } {
   if (auth.pinSet() && !auth.verifyPin(pin)) return { valid: false }
+  quitNow()
+  return { valid: true }
+}
+
+/** Quits unguarded, once the reply to the renderer has gone out. */
+export function quitNow(): void {
   allowQuit()
   setImmediate(() => app.quit())
-  return { valid: true }
 }
