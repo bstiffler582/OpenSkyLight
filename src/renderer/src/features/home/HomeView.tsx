@@ -12,9 +12,17 @@ import { AddTileSheet } from './AddTileSheet'
 
 // memo matters: during a drag, HomeView re-renders at pointer-event rate and
 // tile bodies (with their data hooks) must not re-execute for every move
-const TileBody = memo(function TileBody({ tile, compact }: { tile: HomeTile; compact: boolean }) {
+const TileBody = memo(function TileBody({
+  tile,
+  compact,
+  editing
+}: {
+  tile: HomeTile
+  compact: boolean
+  editing: boolean
+}) {
   const Component = TILE_REGISTRY[tile.type].component
-  return <Component tile={tile} compact={compact} />
+  return <Component tile={tile} compact={compact} editing={editing} />
 })
 
 export function HomeView() {
@@ -96,7 +104,7 @@ export function HomeView() {
                 onClick={() => navTarget && setView(navTarget)}
                 className={`animate-rise rounded-card bg-card p-4 text-left shadow-card ${navTarget ? 'pressable' : 'cursor-default'} overflow-hidden`}
               >
-                <TileBody tile={tile} compact={compact} />
+                <TileBody tile={tile} compact={compact} editing={editing} />
               </button>
             )
           }
@@ -111,7 +119,7 @@ export function HomeView() {
                 isActive ? 'ring-4 ring-ember' : 'ring-2 ring-ember/50'
               } overflow-hidden`}
             >
-              <TileBody tile={tile} compact={compact} />
+              <TileBody tile={tile} compact={compact} editing={editing} />
               {/* remove */}
               <button
                 type="button"
@@ -165,7 +173,8 @@ export function HomeView() {
         </button>
       ) : (
         <div className="fixed inset-x-0 bottom-5 z-30 flex justify-center">
-          <div className="flex items-center gap-3 rounded-full bg-ink/90 p-2 shadow-float backdrop-blur-sm">
+          {/* the buttons' corner radius plus the padding, so the corners run parallel */}
+          <div className="flex items-center gap-3 rounded-3xl bg-ink/90 p-2 shadow-float backdrop-blur-sm">
             <BigButton variant="ghost" onClick={() => setAddOpen(true)}>
               <span className="flex items-center gap-2">
                 <PlusIcon size={18} /> Add tile

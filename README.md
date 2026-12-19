@@ -331,6 +331,14 @@ With the 24-hour clock there are hours 00–23 and no am/pm column.
 - The **screensaver** shows its photos in a new random order each time it
   starts, instead of alphabetically from the same first photo. The Home
   screen's photo tile is shuffled too.
+- Swipe the calendar to change the period shown. In the Month view, swipe up for
+  the next month and down for the previous one. In the Week and Day views, swipe
+  left for the next and right for the previous; up and down still scroll the
+  hours.
+- Swipe the Home screen's photo tile left or right to go through the photos. It
+  still moves on by itself every 30 seconds, counted from the last swipe. Tap it
+  to start the screensaver right away.
+- The timer's quick buttons are now 1, 5, 10, 15 and 30 minutes.
 - Times are written without a space before am/pm ("9:30am" instead of
   "9:30 am") everywhere they appear.
 - The General tab in Settings uses the full width of the sheet.

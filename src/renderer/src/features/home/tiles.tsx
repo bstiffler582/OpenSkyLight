@@ -32,6 +32,8 @@ export interface TileProps {
   tile: HomeTile
   /** true when the rendered tile is physically small — show denser content */
   compact: boolean
+  /** the home screen is being customized: touches move the tile, not what's in it */
+  editing?: boolean
 }
 
 function TileTitle({ children }: { children: React.ReactNode }) {
@@ -406,7 +408,7 @@ export function NewsTile({ tile, compact }: TileProps) {
   )
 }
 
-const TIMER_PRESETS_SEC = [60, 180, 300, 600, 900]
+const TIMER_PRESETS_SEC = [60, 300, 600, 900, 1800]
 
 export function TimerTile({ compact }: TileProps) {
   const timers = useTimers((s) => s.timers)
@@ -646,7 +648,13 @@ export function CameraTile({ tile }: TileProps) {
 
 const NO_PHOTOS: string[] = []
 
-export function PhotoTile({ tile }: TileProps) {
+/** how long each photo shows before the tile moves on by itself */
+const PHOTO_MS = 30_000
+/** a swipe turns the photo past this share of the tile's width, or as a quick flick */
+const SWIPE_SHARE = 0.2
+const FLICK_PX_PER_MS = 0.4
+
+export function PhotoTile({ editing = false }: TileProps) {
   const { data: listed = NO_PHOTOS } = useQuery({
     queryKey: ['screensaverPhotos'],
     queryFn: () => ipcInvoke('screensaver:listPhotos', undefined),
@@ -654,17 +662,79 @@ export function PhotoTile({ tile }: TileProps) {
   })
   // random order, like the screensaver; each photo tile gets its own
   const photos = useMemo(() => shuffled(listed), [listed])
-  const [index, setIndex] = useState(0)
+  // `at` counts on past either end and wraps when picking the photo
+  const [{ at, swiped }, setShown] = useState({ at: 0, swiped: false })
+  /** how far the finger has pulled the photo; null when not being swiped */
+  const [pull, setPull] = useState<number | null>(null)
+  const press = useRef<{ id: number; x: number; time: number } | null>(null)
+  /** pressed here and not swiped. A tap that closes the screensaver can end in a
+   *  click on this tile, which must not start it again. */
+  const tapped = useRef(false)
+  const canSwipe = photos.length > 1 && !editing
+  const held = pull !== null
+
+  // counts from the last change, so a photo just swiped to gets its full time
   useEffect(() => {
-    if (photos.length < 2) return
-    const t = setInterval(() => setIndex((i) => (i + 1) % photos.length), 30_000)
-    return () => clearInterval(t)
-  }, [photos.length])
+    if (photos.length < 2 || held) return
+    const t = setTimeout(() => setShown((s) => ({ at: s.at + 1, swiped: false })), PHOTO_MS)
+    return () => clearTimeout(t)
+  }, [photos.length, at, held])
+
+  const release = (e: React.PointerEvent, cancelled: boolean): void => {
+    const start = press.current
+    if (!start || start.id !== e.pointerId) return
+    press.current = null
+    if (!held) return
+    const dx = e.clientX - start.x
+    const flick = Math.abs(dx) / Math.max(e.timeStamp - start.time, 1) > FLICK_PX_PER_MS
+    const turn = !cancelled && (flick || Math.abs(dx) > e.currentTarget.clientWidth * SWIPE_SHARE)
+    setShown({ at: turn ? at - Math.sign(dx) : at, swiped: true })
+    setPull(null)
+  }
+
   if (photos.length === 0) return <Placeholder>Pick a photo folder in Settings → General</Placeholder>
-  const src = photos[(index + tile.id.length) % photos.length]
   return (
-    <div className="-m-4 h-[calc(100%+2rem)] overflow-hidden">
-      <img key={src} src={src} alt="" className="h-full w-full object-cover" style={{ animation: 'fade-in 1s ease backwards' }} />
+    <div
+      data-photo-strip
+      className={`relative -m-4 h-[calc(100%+2rem)] overflow-hidden ${canSwipe ? 'touch-pan-y select-none' : ''}`}
+      onPointerDown={(e) => {
+        tapped.current = !editing
+        if (canSwipe && e.isPrimary && e.button === 0) press.current = { id: e.pointerId, x: e.clientX, time: e.timeStamp }
+      }}
+      onPointerMove={(e) => {
+        const start = press.current
+        if (!start || start.id !== e.pointerId) return
+        const dx = e.clientX - start.x
+        if (!held) {
+          if (Math.abs(dx) < 8) return
+          tapped.current = false
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }
+        setPull(dx)
+      }}
+      onPointerUp={(e) => release(e, false)}
+      onPointerCancel={(e) => release(e, true)}
+      onClick={() => {
+        if (tapped.current) void ipcInvoke('kiosk:previewScreensaver', undefined)
+        tapped.current = false
+      }}
+    >
+      {(canSwipe ? [at - 1, at, at + 1] : [at]).map((n) => (
+        <img
+          key={n}
+          src={photos[((n % photos.length) + photos.length) % photos.length]}
+          alt=""
+          draggable={false}
+          data-current={n === at || undefined}
+          className="absolute inset-0 h-full w-full object-cover"
+          style={{
+            transform: `translateX(calc(${(n - at) * 100}% + ${pull ?? 0}px))`,
+            // swiped photos slide; ones that change by themselves fade in
+            transition: swiped && !held ? 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+            animation: n === at && !swiped ? 'fade-in 1s ease backwards' : undefined
+          }}
+        />
+      ))}
     </div>
   )
 }

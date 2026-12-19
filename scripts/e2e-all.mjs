@@ -1,20 +1,23 @@
 // Runs every e2e suite against the built app (npm run build first), one at a
 // time, and exits non-zero if any fail.
-//   node scripts/e2e-all.mjs            all suites
+//   node scripts/e2e-all.mjs            all suites (but see DISABLED)
 //   node scripts/e2e-all.mjs --offline  skip suites that need the internet (CI)
 //   node scripts/e2e-all.mjs timer pin  run just these suites
 import { spawnSync } from 'node:child_process'
 
 const ALL = [
-  'smoke', 'keyboard', 'event-location', 'quick-add', 'day-columns', 'pin', 'ics', 'chores', 'star-charts', 'avatar', 'lists', 'home', 'theme', 'news', 'camera',
+  'smoke', 'keyboard', 'osk-typing', 'event-location', 'quick-add', 'day-columns', 'swipe', 'pin', 'ics', 'chores', 'star-charts', 'avatar', 'lists', 'meals', 'home', 'photo-tile', 'theme', 'news', 'camera',
   'weather', 'kiosk', 'companion', 'companion-photos', 'companion-star-charts', 'companion-homescreen', 'birdnet', 'timer', 'voice'
 ]
 const NEEDS_INTERNET = new Set(['weather', 'news', 'voice'])
+// off because the feature isn't in use: these run only when named, e.g.
+// `node scripts/e2e-all.mjs camera`; take one out of here to turn it back on
+const DISABLED = new Set(['camera'])
 
 const args = process.argv.slice(2)
 const offline = args.includes('--offline')
 const picked = args.filter((a) => !a.startsWith('--'))
-const suites = (picked.length ? picked : ALL).filter((s) => !(offline && NEEDS_INTERNET.has(s)))
+const suites = (picked.length ? picked : ALL.filter((s) => !DISABLED.has(s))).filter((s) => !(offline && NEEDS_INTERNET.has(s)))
 
 const failed = []
 for (const suite of suites) {

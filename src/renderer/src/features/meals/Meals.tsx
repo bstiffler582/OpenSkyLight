@@ -92,9 +92,13 @@ export function MealsDialog({
   meals: MealSlotDto[]
   onClose: () => void
 }) {
+  // the form exists only while open, so what was typed never outlives its dialog
+  return date ? <MealsForm key={date} date={date} meals={meals} onClose={onClose} /> : null
+}
+
+function MealsForm({ date, meals, onClose }: { date: string; meals: MealSlotDto[]; onClose: () => void }) {
   const mutations = useMealMutations()
   const [values, setValues] = useState<Record<MealSlotKind, string> | null>(null)
-  if (!date) return null
 
   const current: Record<MealSlotKind, string> =
     values ??

@@ -63,6 +63,29 @@ try {
     await still(`${size}: Daily`, daily, y)
     if (!(await daily.getAttribute('class')).includes('bg-ink')) throw new Error(`${size}: slow press on Daily was lost`)
 
+    // near misses around the keys keep the keyboard up, still typing into the field
+    const title = sheet.getByPlaceholder("What's happening?")
+    await title.click()
+    await up()
+    await settle()
+    const area = await tray.boundingBox()
+    const numbers = await tray.locator('.hg-button-numbers').boundingBox()
+    const misses = {
+      'below 123': [numbers.x + numbers.width / 2, numbers.y + numbers.height + 6],
+      'left of 123': [numbers.x - 12, numbers.y + numbers.height / 2],
+      'between keys': [numbers.x + numbers.width + 2, numbers.y + numbers.height / 2],
+      'above the keys': [area.x + area.width / 2, area.y + 5],
+      'far right': [area.x + area.width - 10, area.y + area.height / 2]
+    }
+    for (const [where, [x, y]] of Object.entries(misses)) {
+      await page.mouse.click(x, y)
+      await page.waitForTimeout(350)
+      if (!(await tray.isVisible())) throw new Error(`${size}: a tap ${where} closed the keyboard`)
+    }
+    await tray.locator('.hg-button-numbers').click()
+    await tray.locator('[data-skbtn="7"]').click()
+    if ((await title.inputValue()) !== '7') throw new Error(`${size}: typing after a near miss gave "${await title.inputValue()}"`)
+
     // 2. tapping outside with the keyboard up only puts the keyboard away
     await sheet.getByPlaceholder("What's happening?").click()
     await up()
@@ -89,7 +112,7 @@ try {
     await heading.waitFor({ state: 'detached', timeout: 5000 })
   }
 
-  console.log('KEYBOARD E2E PASS: nothing moves when it opens or closes, slow presses land, tapping outside keeps the dialog')
+  console.log('KEYBOARD E2E PASS: nothing moves when it opens or closes, slow presses land, near misses keep it up, tapping outside keeps the dialog')
 } finally {
   await app.close()
   cleanupUserData(userData)

@@ -12,6 +12,8 @@ import { shuffled } from '@shared/shuffle'
 const WAKE_OVERRIDE_MS = 5 * 60 * 1000
 const SLIDE_MS = 12_000
 const WAKE_SHIELD_MS = 500
+/** The screensaver outlasts the tap that closes it by this much, so its click can't land on what's underneath. */
+const DISMISS_SHIELD_MS = 100
 
 function useClock(): DateTime {
   const [now, setNow] = useState(() => DateTime.now().setZone(ZONE))
@@ -49,7 +51,12 @@ function ScreensaverOverlay({ onDismiss }: { onDismiss: () => void }) {
   const next = photos.length > 1 ? photos[(index + 1) % photos.length] : null
 
   return (
-    <div className="fixed inset-0 z-[80] cursor-none bg-black" onPointerDown={onDismiss}>
+    <div
+      data-screensaver
+      className="fixed inset-0 z-[80] cursor-none bg-black"
+      onPointerUp={() => window.setTimeout(onDismiss, DISMISS_SHIELD_MS)}
+      onPointerCancel={onDismiss}
+    >
       {current && (
         <img
           key={current}

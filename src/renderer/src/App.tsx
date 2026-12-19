@@ -10,6 +10,7 @@ import { UpdateBanner } from './features/shell/UpdateBanner'
 import { WeekView } from './features/calendar/WeekView'
 import { DayView } from './features/calendar/DayView'
 import { MonthView } from './features/calendar/MonthView'
+import { SwipeToStep } from './features/calendar/SwipeToStep'
 import { AgendaView } from './features/calendar/AgendaView'
 import { StarsView } from './features/chores/StarsView'
 import { ListsView } from './features/lists/ListsView'
@@ -47,9 +48,13 @@ export default function App() {
       <Header />
       <main className="min-h-0 flex-1">
         {view === 'home' && <HomeView />}
-        {view === 'week' && <WeekView />}
-        {view === 'day' && <DayView />}
-        {view === 'month' && <MonthView />}
+        {(view === 'week' || view === 'day' || view === 'month') && (
+          <SwipeToStep>
+            {view === 'week' && <WeekView />}
+            {view === 'day' && <DayView />}
+            {view === 'month' && <MonthView />}
+          </SwipeToStep>
+        )}
         {view === 'agenda' && <AgendaView />}
         {view === 'chores' && <StarsView />}
         {view === 'lists' && <ListsView />}

@@ -124,7 +124,7 @@ export function createKiosk(deps: { settings: SettingsService; broadcast: (ch: s
     }
   }
 
-  /** Used by the settings "Preview" button. */
+  /** Shows the screensaver now: the settings "Preview" button, and a tap on the Home photo tile. */
   function previewScreensaver(): void {
     broadcast('push:kioskIdle', { state: 'screensaver' })
   }
