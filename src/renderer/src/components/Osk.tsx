@@ -29,6 +29,26 @@ export const useOsk = create<OskState>((set) => ({
   bump: () => set((s) => ({ echo: s.echo + 1 }))
 }))
 
+let pressing = false
+for (const type of ['pointerdown', 'pointerup', 'pointercancel'] as const) {
+  document.addEventListener(type, () => (pressing = type === 'pointerdown'), true)
+}
+
+/** Runs once no finger or button is down, so the layout never changes under a press. */
+function afterPress(fn: () => void): void {
+  if (!pressing) {
+    window.setTimeout(fn, 150)
+    return
+  }
+  const done = (): void => {
+    document.removeEventListener('pointerup', done, true)
+    document.removeEventListener('pointercancel', done, true)
+    window.setTimeout(fn, 150)
+  }
+  document.addEventListener('pointerup', done, true)
+  document.addEventListener('pointercancel', done, true)
+}
+
 export function OskInput({
   value,
   onChange,
@@ -70,17 +90,21 @@ export function OskInput({
       autoFocus={autoFocus}
       onFocus={(e) => {
         open({ id, get: () => valRef.current, set: (v) => cbRef.current(v) })
-        e.target.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        const el = e.target
+        // sheets and dialogs shorten to clear the keyboard: once they have, scroll only if the field is hidden
+        if (el.closest('[data-hangs]')) {
+          window.setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50)
+        } else el.scrollIntoView({ block: 'center', behavior: 'smooth' })
       }}
       onBlur={() => {
         // keyboard keys preventDefault on mousedown, so blur means a real tap elsewhere
-        window.setTimeout(() => useOsk.getState().closeIf(id), 150)
+        afterPress(() => useOsk.getState().closeIf(id))
       }}
       onChange={(e) => {
         onChange(e.target.value)
         if (target?.id === id) bump()
       }}
-      className={`min-h-14 w-full rounded-2xl border-2 border-line bg-card px-4 text-xl font-semibold text-ink placeholder:text-ink-faint focus:border-ember focus:outline-none ${className}`}
+      className={`min-h-14 w-full scroll-my-6 rounded-2xl border-2 border-line bg-card px-4 text-xl font-semibold text-ink placeholder:text-ink-faint focus:border-ember focus:outline-none ${className}`}
     />
   )
 }

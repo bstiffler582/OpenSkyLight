@@ -75,7 +75,7 @@ try {
 
   // 4. remove the picture: initials come back and the file is deleted
   await page.getByLabel('Settings').click()
-  await page.locator('.animate-sheet-up').getByRole('button', { name: /Emma/ }).click()
+  await page.locator('.animate-sheet-down').getByRole('button', { name: /Emma/ }).click()
   await page.getByRole('button', { name: 'Remove picture', exact: true }).click()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByLabel('Close').click()

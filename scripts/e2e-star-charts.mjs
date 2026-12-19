@@ -21,7 +21,7 @@ try {
   })
 
   // 1. a chart for both kids: 3 marks for 5 stars
-  const sheet = page.locator('.animate-sheet-up')
+  const sheet = page.locator('.animate-sheet-down')
   await page.getByLabel('Settings').click()
   await sheet.getByRole('button', { name: 'Stars', exact: true }).click()
   await page.getByRole('button', { name: 'Add star chart' }).click()

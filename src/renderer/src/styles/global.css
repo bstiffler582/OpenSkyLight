@@ -83,9 +83,9 @@ body::before {
   }
 }
 
-@keyframes sheet-up {
+@keyframes sheet-down {
   from {
-    transform: translateY(8%);
+    transform: translateY(-8%);
     opacity: 0;
   }
   to {
@@ -119,8 +119,8 @@ body::before {
 @utility animate-rise {
   animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
-@utility animate-sheet-up {
-  animation: sheet-up 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+@utility animate-sheet-down {
+  animation: sheet-down 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 @utility animate-fade-in {
   animation: fade-in 0.2s ease backwards;

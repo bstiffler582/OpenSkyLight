@@ -198,14 +198,14 @@ try {
   await shot('fork-lists.png')
 
   await page.getByLabel('Settings').click()
-  await page.locator('.animate-sheet-up').getByRole('button', { name: 'Stars', exact: true }).click()
+  await page.locator('.animate-sheet-down').getByRole('button', { name: 'Stars', exact: true }).click()
   await page.waitForTimeout(800)
   await shot('fork-stars.png')
 
   // a family member's birthday
-  await page.locator('.animate-sheet-up').getByRole('button', { name: 'Family', exact: true }).click()
+  await page.locator('.animate-sheet-down').getByRole('button', { name: 'Family', exact: true }).click()
   await page.waitForTimeout(500)
-  await page.locator('.animate-sheet-up').getByText('Leo', { exact: true }).click()
+  await page.locator('.animate-sheet-down').getByText('Leo', { exact: true }).click()
   await page.waitForTimeout(800)
   await shot('fork-family.png')
   await page.getByRole('button', { name: 'Cancel' }).click()

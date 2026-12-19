@@ -29,7 +29,7 @@ try {
   await page.getByPlaceholder('Name').fill('Emma')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
 
-  const sheet = () => page.locator('.animate-sheet-up')
+  const sheet = () => page.locator('.animate-sheet-down')
 
   // 2. create a chore worth 2 stars
   await sheet().getByRole('button', { name: 'Stars', exact: true }).click()

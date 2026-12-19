@@ -305,10 +305,13 @@ With the 24-hour clock there are hours 00–23 and no am/pm column.
 - An empty text field opens the keyboard with shift on, and so does a space,
   so names and titles start each word with a capital. Shift turns off again
   after one letter, and a field that already has text opens in lowercase.
+- Dialogs hang from the top of the screen, so nothing in them moves when the
+  keyboard opens or closes. They only get shorter to end above it, and scroll
+  if the field you tapped would be hidden.
+- Tapping outside a dialog while the keyboard is up only puts the keyboard away.
+  It takes another tap to close the dialog.
 - The keyboard stays up when you tap a text field. Before, it could open and
-  close again straight away: opening it moves the dialog up to make room, the
-  tap ended off the field, and that counted as tapping elsewhere. A field that
-  focuses itself when a dialog opens (such as a new family member's name) now
+  close again straight away. A field that focuses itself when a dialog opens (such as a new family member's name) now
   gets the keyboard too.
 
 ## Smaller changes
