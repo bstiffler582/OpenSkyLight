@@ -6,6 +6,8 @@ import type {
   EventDeleteInput,
   EventUpdateInput,
   MealSlotKind,
+  StarChartCreateInput,
+  StarChartUpdateInput,
   Weekday
 } from '@shared/types'
 import { rpc } from './client'
@@ -131,6 +133,22 @@ export function useStarMutations() {
       (input: { personId: string; delta: number }) => rpc('stars:adjust', input),
       [['balances']]
     )
+  }
+}
+
+export function useStarCharts() {
+  return useQuery({ queryKey: ['starCharts'], queryFn: () => rpc('starCharts:list', undefined), ...LIVE })
+}
+
+export function useStarChartMutations() {
+  const keys = [['starCharts'], ['balances']]
+  return {
+    create: useInvalidatingMutation((input: StarChartCreateInput) => rpc('starCharts:create', input), keys),
+    update: useInvalidatingMutation((input: StarChartUpdateInput) => rpc('starCharts:update', input), keys),
+    remove: useInvalidatingMutation((input: { id: string }) => rpc('starCharts:delete', input), keys),
+    mark: useInvalidatingMutation((input: { id: string }) => rpc('starCharts:mark', input), keys),
+    unmark: useInvalidatingMutation((input: { id: string }) => rpc('starCharts:unmark', input), keys),
+    reset: useInvalidatingMutation((input: { id: string }) => rpc('starCharts:reset', input), keys)
   }
 }
 

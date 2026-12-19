@@ -12,7 +12,8 @@ import {
   useRedemptions,
   useStarMutations
 } from '../api/hooks'
-import { Card, CheckCircle, EmptyNote, GhostButton, PersonAvatar, PrimaryButton, SectionLabel, TextInput } from '../components/ui'
+import { Card, CheckCircle, EmptyNote, FieldLabel, GhostButton, PersonAvatar, PrimaryButton, SectionLabel, TextInput } from '../components/ui'
+import { StarCharts } from './StarCharts'
 
 type Schedule = 'daily' | 'weekly' | 'once'
 type Routine = 'any' | 'morning' | 'evening'
@@ -26,7 +27,7 @@ function scheduleOf(recurrence: RecurrenceInput | null): Schedule {
   return recurrence.freq === 'weekly' ? 'weekly' : 'daily'
 }
 
-/** Stars tab: star balances (with manual add/remove) plus today's chores. */
+/** Stars tab: star balances (with manual add/remove), star charts and today's chores. */
 export function StarsPage() {
   const today = DateTime.now().toISODate()!
   const { data: dayChores = [], isPending } = useChoresDay(today)
@@ -42,6 +43,7 @@ export function StarsPage() {
     <div className="flex flex-col gap-4">
       <RewardRequests people={people} />
       <StarBalances people={people} balanceOf={balanceOf} />
+      <StarCharts people={people} />
 
       {/* the column gap already spaces it; cancel the label's own bottom margin */}
       <div className="-mb-2">
@@ -232,10 +234,6 @@ function Segmented<T extends string>({
       ))}
     </div>
   )
-}
-
-function FieldLabel({ children }: { children: string }) {
-  return <div className="mb-1.5 text-xs font-extrabold tracking-wider text-ink-faint uppercase">{children}</div>
 }
 
 /**

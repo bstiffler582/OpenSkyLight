@@ -8,6 +8,10 @@ export function SectionLabel({ children }: { children: ReactNode }) {
   return <div className="mb-2 text-xs font-extrabold tracking-wider text-ink-faint uppercase">{children}</div>
 }
 
+export function FieldLabel({ children }: { children: string }) {
+  return <div className="mb-1.5 text-xs font-extrabold tracking-wider text-ink-faint uppercase">{children}</div>
+}
+
 /** Big round tap target for checking things off. */
 export function CheckCircle({
   checked,
