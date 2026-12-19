@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { DateTime } from 'luxon'
 import { useQuery } from '@tanstack/react-query'
 import mpegts from 'mpegts.js'
-import type { HomeTile } from '@shared/types'
+import type { HomeTile, StarChartDto } from '@shared/types'
 import { presetById } from '@shared/rss'
 import { agendaRange, dayRange, eachDay } from '@shared/dates'
 import { ipcInvoke } from '../../api/client'
@@ -12,6 +12,7 @@ import {
   useLists,
   usePeople,
   useSettings,
+  useStarCharts,
   useWeather
 } from '../../api/hooks'
 import { useCalendarData } from '../calendar/useCalendarData'
@@ -218,6 +219,66 @@ export function StarBalancesTile({ compact }: TileProps) {
               <span className={`font-extrabold text-ember-deep ${compact ? 'ml-auto text-sm' : 'text-base'}`}>
                 ★ {balances.find((b) => b.personId === p.id)?.balance ?? 0}
               </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** One chart on one line; past 10 marks a bar takes the place of the stars. */
+function StarChartLine({ chart }: { chart: StarChartDto }) {
+  const { marks, goal, full } = chart.current
+  return (
+    <div data-testid="star-chart-line" className="flex items-center gap-2 leading-6">
+      <span className="min-w-0 flex-1 truncate text-sm font-bold">{chart.title}</span>
+      {goal <= 10 ? (
+        <span aria-hidden className="shrink-0 text-base leading-none">
+          <span className="text-ember">{'★'.repeat(marks)}</span>
+          <span className="text-line">{'★'.repeat(goal - marks)}</span>
+        </span>
+      ) : (
+        <span aria-hidden className="h-2.5 w-24 shrink-0 overflow-hidden rounded-full bg-paper-deep">
+          <span className="block h-full rounded-full bg-ember" style={{ width: `${(marks / goal) * 100}%` }} />
+        </span>
+      )}
+      <span
+        className={`w-10 shrink-0 text-right text-xs font-extrabold tabular-nums ${full ? 'text-ember-deep' : 'text-ink-soft'}`}
+      >
+        {full ? 'Full!' : `${marks}/${goal}`}
+      </span>
+    </div>
+  )
+}
+
+/** The Stars page's charts, read-only: people side by side where there's width. */
+export function StarChartsTile() {
+  const { data: people = [] } = usePeople()
+  const { data: charts = [] } = useStarCharts()
+  const { data: balances = [] } = useBalances()
+  const shown = people.filter((p) => charts.some((c) => c.personId === p.id))
+  return (
+    <div className="flex h-full flex-col overflow-hidden">
+      <TileTitle>Star charts</TileTitle>
+      {shown.length === 0 ? (
+        <Placeholder>Add star charts in Settings → Stars</Placeholder>
+      ) : (
+        <div className="grid min-h-0 flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] content-start gap-x-6 gap-y-2 overflow-y-auto">
+          {shown.map((p) => (
+            <div key={p.id} className="min-w-0">
+              <div className="mb-0.5 flex items-center gap-2">
+                <PersonAvatar person={p} className="h-6 w-6 text-[10px]" />
+                <span className="min-w-0 flex-1 truncate text-sm font-extrabold">{p.name}</span>
+                <span className="shrink-0 text-sm font-extrabold text-ember-deep">
+                  ★ {balances.find((b) => b.personId === p.id)?.balance ?? 0}
+                </span>
+              </div>
+              {charts
+                .filter((c) => c.personId === p.id)
+                .map((c) => (
+                  <StarChartLine key={c.id} chart={c} />
+                ))}
             </div>
           ))}
         </div>

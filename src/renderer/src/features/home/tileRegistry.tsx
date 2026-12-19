@@ -11,6 +11,7 @@ import {
   NewsTile,
   PhotoTile,
   StarBalancesTile,
+  StarChartsTile,
   TodayEventsTile,
   WeatherTile,
   WeekAgendaTile,
@@ -53,6 +54,12 @@ export const TILE_REGISTRY: Record<HomeTileType, TileMeta> = {
     label: 'Star balances',
     description: 'Stars earned by each child',
     component: StarBalancesTile,
+    navTarget: 'chores'
+  },
+  starCharts: {
+    label: 'Star charts',
+    description: 'How full each behavior chart is',
+    component: StarChartsTile,
     navTarget: 'chores'
   },
   list: {

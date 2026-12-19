@@ -100,6 +100,7 @@ const homeTileSchema = z.object({
     'weather',
     'choresProgress',
     'starBalances',
+    'starCharts',
     'list',
     'meals',
     'clock',

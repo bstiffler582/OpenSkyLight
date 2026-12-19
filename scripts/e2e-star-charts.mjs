@@ -107,7 +107,47 @@ try {
   await emma.getByText('0 of 3 · 3 to go').waitFor({ timeout: 5000 })
   await balance(5)
 
-  // 7. smaller and portrait screens
+  // 7. the Home tile: add it through the sheet, then watch it follow a mark
+  await page.evaluate(async () => {
+    const inv = async (channel, payload) => {
+      const res = await window.osl.invoke(channel, payload)
+      if (!res.ok) throw new Error(`${channel}: ${res.error.message}`)
+      return res.data
+    }
+    const ids = (await inv('people:list', undefined)).map((p) => p.id)
+    const make = (title, goal, personIds = ids) => inv('starCharts:create', { title, personIds, goal, starsAward: 5 })
+    const good = await make('Good listener', 5)
+    await make('Helps without being asked', 10)
+    await make('Brave at the dentist and other new places', 5)
+    const [reading] = await make('Reading', 20, [ids[0]])
+    for (let i = 0; i < 5; i++) await inv('starCharts:mark', { id: good[0].id })
+    for (let i = 0; i < 2; i++) await inv('starCharts:mark', { id: good[1].id })
+    for (let i = 0; i < 8; i++) await inv('starCharts:mark', { id: reading.id })
+    const { homeLayout } = await inv('settings:getAll', undefined)
+    await inv('settings:set', { patch: { homeLayout: homeLayout.filter((t) => t.type !== 'weekAgenda') } })
+  })
+  await page.getByRole('button', { name: 'Home', exact: true }).click()
+  await page.getByLabel('Customize home screen').click()
+  // leaving the Stars page locked it again
+  await pinPrompt.waitFor({ timeout: 5000 })
+  await enterPin('2468')
+  await page.getByRole('button', { name: 'Add tile' }).click()
+  await page.getByRole('button', { name: /^Star charts/ }).click()
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  const tile = page.locator('[data-tile-type="starCharts"]')
+  await tile.getByText('Full!').waitFor({ timeout: 5000 })
+  await tile.getByText('8/20').waitFor({ timeout: 5000 })
+  if ((await tile.getByTestId('star-chart-line').count()) !== 9) throw new Error('tile should show 9 charts')
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: 'shots/star-charts-tile.png' })
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: 'shots/star-charts-tile-1280.png' })
+  // tapping it opens the Stars page
+  await tile.click()
+  await page.getByRole('heading', { name: 'Star charts' }).waitFor({ timeout: 5000 })
+
+  // 8. smaller and portrait screens
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.waitForTimeout(300)
   await page.screenshot({ path: 'shots/star-charts-1280.png' })
@@ -115,7 +155,7 @@ try {
   await page.waitForTimeout(300)
   await page.screenshot({ path: 'shots/star-charts-portrait.png' })
 
-  console.log('STAR CHARTS E2E PASS: created for two kids, PIN-gated marks, filled and paid, undone, relocked, reset')
+  console.log('STAR CHARTS E2E PASS: created for two kids, PIN-gated marks, filled and paid, undone, relocked, reset, shown on the Home tile')
 } finally {
   // a set PIN makes close() wait on the "PIN to exit" prompt, so clear it first
   await page

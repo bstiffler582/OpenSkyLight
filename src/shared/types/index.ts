@@ -171,6 +171,7 @@ export type HomeTileType =
   | 'weather'
   | 'choresProgress'
   | 'starBalances'
+  | 'starCharts'
   | 'list'
   | 'meals'
   | 'clock'
